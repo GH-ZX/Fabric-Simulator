@@ -89,7 +89,7 @@ function natuMax269(coefficients,opts){
   }
   oldFeatures=now
  }
- function step(h,input,arm=0){
+ function step(h,input,arm=0,display=true){
   if(!(h>0&&Number.isFinite(h)&&input.length===9&&input.every(Number.isFinite)&&Math.abs(arm)<=1.00001))throw RangeError('NatuPy step');
   const d=Array.from(input),p=arm*sign;
   if(sign<0){d[0]*=-1;d[4]*=-1;d[5]*=-1;d[7]*=-1;d[8]*=-1}
@@ -103,12 +103,15 @@ function natuMax269(coefficients,opts){
    lag(filtered,force(past,D.center),force(d,D.center),h,.015)
   }
   past=d;prior=p;
+  // Integrate the full history at every substep. Only the last one needs
+  // the 19 point readout, which feeds the visible pose, not the integrator.
+  remember(d,p,h);
+  if(!display)return;
   const q=Array.from(z,x=>x/Math.sqrt(1+(x/bend)**2)),f=[...z,p];
   for(let i=0;i<5;i++)for(let j=i;j<5;j++)f.push(q[i]*q[j]);
   f.push(p*Math.abs(p),p*p);
   for(const x of v)f.push(x/Math.sqrt(1+(x/.9)**2));
   for(const x of filtered)f.push(x/Math.sqrt(1+(x/23)**2));
-  remember(d,p,h);
   for(let i=0;i<19;i++){
    const point=P[i],r=point.weights.map(w=>dot(f,w)),s=Math.sqrt(dot(r,r)),l=point.limit;
    const capped=l+.5*l*(1-Math.exp(-(s-l)/(.5*l)));
@@ -172,13 +175,13 @@ function makeInertia(coefficients,hasTop){
   return (1-q)*(1-q)*(1+2*q)
  }
  const fresh=()=>[0,-gravity,0,0,0,0,0,0,0];
- function run(model,h,f,input){
+ function run(model,h,f,input,display){
   if(!model)return null;
   if(!f){
-   if(model.loaded){model.reset();model.step(h,still,0);model.loaded=false}
+   if(model.loaded){model.reset();model.step(h,still,0,false);model.loaded=false}
    return null
   }
-  model.loaded=true;calls++;return model.step(h,input,0);
+  model.loaded=true;calls++;return model.step(h,input,0,display);
  }
  function advance(dt,now,moving,pose,idle){
   if(!(dt>0))return;
@@ -218,10 +221,15 @@ function makeInertia(coefficients,hasTop){
     e[1]-=gravity*(p+follow);
     e[2]+=2.92*p+1.23*follow;
     const bt=Math.max(decay(na),decay(ba)),st=Math.max(decay(main),decay(far));
-    const b=row.bust.step(h,chest,0),a=row.held?.step(h,chest,0);
-    transfer(b,a,i,run(pulse.bust,h,bt,d),run(pulse.held,h,bt,d),bt);
-    transfer(row.seat.step(h,pelvis,0),null,2+i,run(pulse.seat,h,st,e),null,st);
-    calls+=a?3:2
+    const display=step===n-1;
+    const b=row.bust.step(h,chest,0,display),a=row.held?.step(h,chest,0,display);
+    const loose=run(pulse.bust,h,bt,d,display),held=run(pulse.held,h,bt,d,display);
+    const seat=row.seat.step(h,pelvis,0,display),rear=run(pulse.seat,h,st,e,display);
+    if(display){
+     transfer(b,a,i,loose,held,bt);
+     transfer(seat,null,2+i,rear,null,st)
+    }
+    calls+=row.held?3:2
    }
   }
  }
@@ -335,16 +343,40 @@ function makeFabricMotion(v,model,coefficients){
  // Morph the actual attachment in the vertex shader. The solver and picking
  // operate in rest space. Only seven rigid transforms, two breathing weights
  // and four soft-tissue translations need to cross to the GPU each frame.
- const clothPose=`
- uniform mat4 dmHip,dmSpine,dmChest,dmUpper,dmNeck,dmLegL,dmLegR;
+ const softMotion=`
  uniform vec3 dmBreath,dmSoft[4];
  float dmRamp(float a,float b,float x){
   float f=clamp((x-a)/(b-a),0.,1.);
   return f*f*(3.-2.*f);
  }
+ vec3 dmSoftOffset(vec3 p,float trunkWeight){
+  float x=p.x,y=p.y,z=p.z,ax=abs(x);
+  vec3 d=vec3(0.);
+  if(y>.77&&ax<.202&&trunkWeight>0.){
+   if(y>.938){
+    float trunk=trunkWeight*dmRamp(.186,.123,ax),front=dmRamp(-.026,.085,z);
+    float rib=dmRamp(1.012,1.174,y)*dmRamp(1.392,1.270,y)*trunk;
+    float waist=dmRamp(.938,1.061,y)*dmRamp(1.195,1.079,y)*trunk;
+    d+=dmBreath.x*rib*vec3(x*.025*(1.-.55*dmRamp(.10,.16,z)),.00245*(.42+.58*front),.0070*front-.00115*(1.-front));
+    d+=dmBreath.y*waist*vec3(.015*x,.00067,.00405*front);
+   }
+   if(y>1.103&&y<1.343&&z>.061){
+    float w=dmRamp(.064,.168,z)*dmRamp(1.107,1.171,y)*dmRamp(1.344,1.248,y)*dmRamp(.001,.044,ax)*dmRamp(.164,.124,ax);
+    d+=trunkWeight*w*(x<0.?dmSoft[1]:dmSoft[0]);
+   }else if(y<1.031&&z<-.023){
+    float w=dmRamp(-.025,-.103,z)*dmRamp(.782,.868,y)*dmRamp(1.021,.925,y)*dmRamp(.011,.059,ax)*dmRamp(.174,.106,ax);
+    d+=trunkWeight*w*(x<0.?dmSoft[3]:dmSoft[2]);
+   }
+  }
+  return d;
+ }
+ `;
+ const clothPose=`
+ uniform mat4 dmHip,dmSpine,dmChest,dmUpper,dmNeck,dmLegL,dmLegR;
+ ${softMotion}
  vec3 dmOffset(vec3 p){
   p.y-=dmBreath.z;
-  float x=p.x,y=p.y,z=p.z,ax=abs(x);
+  float x=p.x,y=p.y;
   if(y<=.119)return vec3(0.);
   vec4 v=vec4(p,1.);
   vec3 d;
@@ -356,23 +388,7 @@ function makeFabricMotion(v,model,coefficients){
    else d=mix((dmUpper*v).xyz,(dmNeck*v).xyz,dmRamp(1.302,1.419,y));
    if(y<.883)d=mix(d,(x>=0.?dmLegL*v:dmLegR*v).xyz,dmRamp(.883,.738,y));
   }
-  d-=p;
-  if(y>.77&&ax<.202){
-   if(y>.938){
-    float trunk=dmRamp(.186,.123,ax),front=dmRamp(-.026,.085,z);
-    float rib=dmRamp(1.012,1.174,y)*dmRamp(1.392,1.270,y)*trunk;
-    float waist=dmRamp(.938,1.061,y)*dmRamp(1.195,1.079,y)*trunk;
-    d+=dmBreath.x*rib*vec3(x*.025*(1.-.55*dmRamp(.10,.16,z)),.00245*(.42+.58*front),.0070*front-.00115*(1.-front));
-    d+=dmBreath.y*waist*vec3(.015*x,.00067,.00405*front);
-   }
-   if(y>1.103&&y<1.343&&z>.061){
-    float w=dmRamp(.064,.168,z)*dmRamp(1.107,1.171,y)*dmRamp(1.344,1.248,y)*dmRamp(.001,.044,ax)*dmRamp(.164,.124,ax);
-    d+=w*(x<0.?dmSoft[1]:dmSoft[0]);
-   }else if(y<1.031&&z<-.023){
-    float w=dmRamp(-.025,-.103,z)*dmRamp(.782,.868,y)*dmRamp(1.021,.925,y)*dmRamp(.011,.059,ax)*dmRamp(.174,.106,ax);
-    d+=w*(x<0.?dmSoft[3]:dmSoft[2]);
-   }
-  }
+  d=d-p+dmSoftOffset(p,1.);
   return d*dmRamp(.119,.188,y);
  }
  `;
@@ -407,17 +423,6 @@ function makeFabricMotion(v,model,coefficients){
   }})
  }
  for(const [k,holder] of Object.entries(v.holder))if(v.S.wear[k])holder.traverse(m=>{if(m.fitWorld)bindCloth(m)});
- const offset=attr(new Float32Array(pc.fitWorld.length)).setUsage(35048);
- pc.geometry.setAttribute('fitMotion',offset);
- pc.geometry.setAttribute('fitNormal',attr(new Float32Array(pc.fitWorld.length)).setUsage(35048));
- const mat=pc.material,old=mat.onBeforeCompile,ck=mat.customProgramCacheKey();
- mat.onBeforeCompile=function(sh,r){
-  old.call(this,sh,r);
-  sh.vertexShader='attribute vec3 fitMotion;\nattribute vec3 fitNormal;\n'+sh.vertexShader
-   .replace('#include <project_vertex>','#include <project_vertex>\nmvPosition.xyz+=mat3(viewMatrix)*fitMotion;gl_Position=projectionMatrix*mvPosition;')
-   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+fitNormal);')
- };
- mat.customProgramCacheKey=()=>ck+'-si-motion-v3';mat.needsUpdate=true;
  // The body retains its authored skinning weights and normal corrections.
  const stride=11,liveBasis=new Float64Array(stride);
  function basis(x,y,z,armMix,t,j){
@@ -483,23 +488,22 @@ function makeFabricMotion(v,model,coefficients){
   }
   out[j]=dx*foot;out[j+1]=dy*foot;out[j+2]=dz*foot
  }
- const tri=pc.geometry.index.array,normalFix=pc.geometry.attributes.fitNormal,area=new Float32Array(arm.length);
+ const tri=pc.geometry.index.array,area=new Float32Array(arm.length);
+ let offset,normalFix,restCross,world,bodyWeights;
  // Cache the reference area vectors until the fabric pressure changes.
- const restCross=new Float64Array(tri.length),world=new Float64Array(arm.length*3);
  let normalRevision=-1;
- function referenceNormals(P){
-  const init=normalRevision<0;
+ function referenceNormals(P,init){
   for(let k=0;k<tri.length;k+=3){
    const i=tri[k]*3,j=tri[k+1]*3,l=tri[k+2]*3;
    const x=P[j]-P[i],y=P[j+1]-P[i+1],z=P[j+2]-P[i+2];
    const u=P[l]-P[i],v=P[l+1]-P[i+1],w=P[l+2]-P[i+2];
    const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
-   restCross[k]=nx;restCross[k+1]=ny;restCross[k+2]=nz;
+   if(restCross){restCross[k]=nx;restCross[k+1]=ny;restCross[k+2]=nz}
    if(init){
     const mag=Math.hypot(nx,ny,nz);area[i/3]+=mag;area[j/3]+=mag;area[l/3]+=mag
    }
   }
-  normalRevision=pc.fitRevision
+  if(restCross)normalRevision=pc.fitRevision
  }
  function correctNormals(P,D){
   if(normalRevision!==pc.fitRevision)referenceNormals(P);
@@ -517,12 +521,16 @@ function makeFabricMotion(v,model,coefficients){
   }
   normalFix.needsUpdate=true
  }
- const bodyWeights=new Float64Array(pc.fitWorld.length/3*stride);
- let bodyRevision=-1;
- function refresh(){
-  pose=idleSample(clock,idle);rig.evaluate(pose);
-  breathing[0]=pose.inhale;breathing[1]=pose.low;
-  for(let i=0;i<4;i++)softPose.set(sway[i],3*i);
+ let bodyRevision=-1,lastRead=-1;
+ function readBody(){
+  if(lastRead===motions)return;
+  if(!offset){
+   const size=pc.fitWorld.length;
+   offset=attr(new Float32Array(size)).setUsage(35048);
+   normalFix=attr(new Float32Array(size)).setUsage(35048);
+   restCross=new Float64Array(tri.length);world=new Float64Array(size);
+   bodyWeights=new Float64Array(arm.length*stride)
+  }
   const P=pc.fitWorld,D=offset.array;
   if(bodyRevision!==pc.fitRevision){
    if(bodyRevision<0){
@@ -539,7 +547,154 @@ function makeFabricMotion(v,model,coefficients){
   for(let j=0,i=0;j<P.length;j+=3,i++)deform(P[j],P[j+1],P[j+2],D,j,i,bodyWeights,i*stride);
   offset.needsUpdate=true;
   correctNormals(P,D);
-  motions++
+  lastRead=motions
+ }
+ // Store connectivity once. The positions are the live pressure-deformed
+ // surface. Re-evaluate the one-ring of each vertex for area-weighted normals.
+ function liveSkin(){
+  const gl=v.renderer?.getContext(),count=arm.length,bones=[...matrices,u];
+  const width=512,texels=3*count+tri.length,rowCount=bones.length*3;
+  if(!gl||!Fabric3D.DataTexture||rowCount+64>gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)||
+     gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<2||
+     gl.getParameter(gl.MAX_TEXTURE_SIZE)<Math.max(width,Math.ceil(texels/width))||
+     texels>=16777216)return null;
+  // On software rasterizers the one-ring work would run on the CPU once
+  // per corner instead of once per vertex. Keep the linear CPU pass there.
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  if(info&&/swiftshader|llvmpipe|softpipe|basic render driver/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))return null;
+  function table(length){
+   const height=Math.ceil(length/width);
+   const t=new Fabric3D.DataTexture(new Float32Array(4*width*height),width,height,undefined,Fabric3D.FloatType);
+   t.needsUpdate=true;
+   return t
+  }
+  const surface=table(count),topology=table(texels),rows=new Float32Array(4*rowCount);
+  const data=topology.image.data,cur=new Uint32Array(count);
+  for(let f=0;f<tri.length;f++)cur[tri[f]]++;
+  for(let i=0,next=count*3;i<count;i++){
+   const k=12*i,degree=cur[i];
+   data[k]=cur[i]=next;next+=degree;
+   data[k+1]=next;data[k+2]=1/Math.max(area[i],1.e-12);
+   let sum=0;
+   for(let j=0;j<4;j++){
+    const l=4*i+j;
+    data[k+4+j]=3*J[l];data[k+8+j]=W[l];sum+=W[l]
+   }
+   data[k+3]=sum-1
+  }
+  function face(a,b,c){
+   const i=4*cur[a]++;
+   data[i]=b;data[i+1]=c
+  }
+  for(let i=0;i<tri.length;i+=3){
+   const a=tri[i],b=tri[i+1],c=tri[i+2];
+   face(a,b,c);face(b,c,a);face(c,a,b)
+  }
+  let revision=-1;
+  function update(){
+   if(revision!==pc.fitRevision){
+    const dst=surface.image.data,P=pc.fitWorld;
+    for(let i=0,j=0,k=0;i<count;i++,j+=3,k+=4){
+     dst[k]=P[j];dst[k+1]=P[j+1];dst[k+2]=P[j+2];dst[k+3]=armMotion[i]
+    }
+    surface.needsUpdate=true;revision=pc.fitRevision
+   }
+   // Subtract the identity at double precision before uploading. This
+   // preserves small differences between neighboring vertex displacements.
+   for(let i=0,k=0;i<bones.length;i++){
+    const m=bones[i];
+    for(let r=0;r<3;r++,k+=4){
+     rows[k]=m[r]-(r===0);rows[k+1]=m[r+4]-(r===1);
+     rows[k+2]=m[r+8]-(r===2);rows[k+3]=m[r+12]
+    }
+   }
+  }
+  const uniforms={dmSurface:{value:surface},dmTopology:{value:topology},dmRows:{value:rows},
+   dmSoft:clothUniforms.dmSoft,dmBreath:clothUniforms.dmBreath};
+  const [hip,spine,chest,upper,neck]=[h,s,c,u,n].map(m=>3*bones.indexOf(m));
+  const shader=`
+  uniform highp sampler2D dmSurface,dmTopology;
+  uniform vec4 dmRows[${rowCount}];
+  ${softMotion}
+  vec4 dmRead(highp sampler2D tab,int i){
+   return texelFetch(tab,ivec2(i&511,i>>9),0);
+  }
+  vec3 dmDelta(int k,vec4 p){
+   return vec3(dot(dmRows[k],p),dot(dmRows[k+1],p),dot(dmRows[k+2],p));
+  }
+  vec3 dmPose(int id,vec4 a){
+   vec4 p=vec4(a.xyz,1.);
+   p.y-=dmBreath.z;
+   float y=p.y;
+   if(y<=.119)return vec3(0.);
+   float w=max(dmRamp(.883,.738,y),a.w);
+   vec3 d=vec3(0.);
+   if(w<1.){
+    if(y<1.108)d=mix(dmDelta(${hip},p),dmDelta(${spine},p),dmRamp(.984,1.108,y));
+    else if(y<1.204)d=mix(dmDelta(${spine},p),dmDelta(${chest},p),dmRamp(1.108,1.204,y));
+    else if(y<1.302)d=mix(dmDelta(${chest},p),dmDelta(${upper},p),dmRamp(1.204,1.302,y));
+    else d=mix(dmDelta(${upper},p),dmDelta(${neck},p),dmRamp(1.302,1.419,y));
+   }
+   if(w>0.){
+    ivec4 j=ivec4(dmRead(dmTopology,id*3+1));
+    vec4 b=dmRead(dmTopology,id*3+2);
+    vec3 m=p.xyz*dmRead(dmTopology,id*3).w+b.x*dmDelta(j.x,p);
+    if(b.y>0.)m+=b.y*dmDelta(j.y,p);
+    if(b.z>0.)m+=b.z*dmDelta(j.z,p);
+    if(b.w>0.)m+=b.w*dmDelta(j.w,p);
+    d=mix(d,m,w);
+   }
+   return (d+dmSoftOffset(p.xyz,1.-a.w))*dmRamp(.119,.188,y);
+  }
+  void dmBody(int id,out vec3 delta,out vec3 normalDelta){
+   vec4 meta=dmRead(dmTopology,id*3),a=dmRead(dmSurface,id);
+   delta=dmPose(id,a);
+   vec3 r=vec3(0.);
+   for(int i=int(meta.x);i<int(meta.y);i++){
+    ivec2 j=ivec2(dmRead(dmTopology,i).xy);
+    vec4 b=dmRead(dmSurface,j.x),c=dmRead(dmSurface,j.y);
+    vec3 u=b.xyz-a.xyz,v=c.xyz-a.xyz;
+    vec3 e=dmPose(j.x,b)-delta,f=dmPose(j.y,c)-delta;
+    r+=cross(u+e,v+f)-cross(u,v);
+   }
+   normalDelta=r*meta.z;
+  }
+  `;
+  return {shader,uniforms,update,key:'-live-skin-'+[rowCount,hip,spine,chest,upper,neck].join('-')}
+ }
+ referenceNormals(pc.fitWorld,true);
+ const skin=liveSkin();
+ const mat=pc.material,old=mat.onBeforeCompile,ck=mat.customProgramCacheKey();
+ if(skin){
+  // Keep exact CPU positions/normals available for inspection and export.
+  // Non-enumerable attributes don't create a second stream on every draw.
+  const attrs=pc.geometry.attributes;
+  Object.defineProperty(attrs,'fitMotion',{configurable:true,get(){readBody();return offset}});
+  Object.defineProperty(attrs,'fitNormal',{configurable:true,get(){readBody();return normalFix}})
+ }
+ mat.onBeforeCompile=function(sh,r){
+  old.call(this,sh,r);
+  if(skin)Object.assign(sh.uniforms,skin.uniforms);
+  const preamble=skin?skin.shader:'attribute vec3 fitMotion;\nattribute vec3 fitNormal;\n';
+  const apply=skin?'vec3 fitMotion,fitNormal; dmBody(gl_VertexID,fitMotion,fitNormal);':'';
+  sh.vertexShader=preamble+sh.vertexShader
+   .replace('#include <project_vertex>','#include <project_vertex>\nmvPosition.xyz+=mat3(viewMatrix)*fitMotion;gl_Position=projectionMatrix*mvPosition;')
+   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+apply+'objectNormal=normalize(objectNormal+fitNormal);')
+ };
+ mat.customProgramCacheKey=()=>ck+(skin?skin.key:'-si-motion-v3');mat.needsUpdate=true;
+ function refresh(){
+  pose=idleSample(clock,idle);rig.evaluate(pose);
+  breathing[0]=pose.inhale;breathing[1]=pose.low;
+  for(let i=0;i<4;i++)softPose.set(sway[i],3*i);
+  motions++;
+  if(skin)skin.update();
+  else{
+   readBody();
+   if(!pc.geometry.attributes.fitMotion){
+    pc.geometry.setAttribute('fitMotion',offset);
+    pc.geometry.setAttribute('fitNormal',normalFix)
+   }
+  }
  }
  function advance(dt,moving){
   if(!Number.isFinite(dt)||dt<=0)return;

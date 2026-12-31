@@ -1,4 +1,4 @@
-// MIT © 2026 AiDeNier
+// MIT © 2027 AiDeNier
 // The canvas, the camera and the ray used for picking share the same viewport.
 const by = id => document.getElementById(id);
 const degree = Math.PI / 180;

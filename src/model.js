@@ -1,4 +1,4 @@
-// MIT © 2026 AiDeNier
+// MIT © 2027 AiDeNier
 // Coordinates in the sewing patterns are local. Constraints and tips use world space.
 function decodeTyped(s,t=Float32Array){
  if(Uint8Array.fromBase64)return new t(Uint8Array.fromBase64(s).buffer);
@@ -169,6 +169,7 @@ async function fitModel(v,native){
  // coordinates each time so an arbitrary number of re-ties has no cumulative effect.
  function changeLoad(neck=0,back=0,right=0,left=0){
   const X=skinState.m.fitWorld,U=skinState.normal,A=geom.attributes.position,B=geom.attributes.normal;
+  const P=A.array,N=B.array,M=pc.matrixWorld.elements,local=pc.fitWorld,shade=contactShade.array;
   let change=false;
   for(const q of bands){
    const a=q.top?back:right,b=q.top?neck:left;
@@ -176,14 +177,18 @@ async function fitModel(v,native){
    q.a=a;q.b=b;q.revision=pc.fitRevision+1;change=true;
    for(let i=0;i<q.i.length;i++){
     const j=3*q.i[i],h=3*i,w=1-a-(b-a)*q.mix[i];
-    if(j<A.array.length)contactShade.array[q.i[i]]=q.ao[i]*w/255;
-    for(let t=0;t<3;t++){
-     const k=j+t,p=basePos[k]+w*q.d[h+t];
-     const z=p+pc.matrixWorld.elements[12+t];
-     U[k]=baseN[k]+w*q.n[h+t];X[k]=z;
-     if(k<A.array.length){A.array[k]=p;B.array[k]=U[k];pc.fitWorld[k]=z}
+    const x=basePos[j]+w*q.d[h],y=basePos[j+1]+w*q.d[h+1],z=basePos[j+2]+w*q.d[h+2];
+    X[j]=x+M[12];X[j+1]=y+M[13];X[j+2]=z+M[14];
+    U[j]=baseN[j]+w*q.n[h];U[j+1]=baseN[j+1]+w*q.n[h+1];U[j+2]=baseN[j+2]+w*q.n[h+2];
+    // The contact mesh has extra samples. Upload only the visible part,
+    // preserving its original shading normals before contact normalisation.
+    if(j<P.length){
+     shade[q.i[i]]=q.ao[i]*w/255;
+     P[j]=x;P[j+1]=y;P[j+2]=z;
+     N[j]=U[j];N[j+1]=U[j+1];N[j+2]=U[j+2];
+     local[j]=X[j];local[j+1]=X[j+1];local[j+2]=X[j+2]
     }
-    const u=1/(Math.hypot(U[j],U[j+1],U[j+2])||1);
+    const u=1/(Math.sqrt(U[j]*U[j]+U[j+1]*U[j+1]+U[j+2]*U[j+2])||1);
     U[j]*=u;U[j+1]*=u;U[j+2]*=u;
    }
   }

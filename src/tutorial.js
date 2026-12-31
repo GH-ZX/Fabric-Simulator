@@ -1,4 +1,4 @@
-// MIT © 2026 AiDeNier
+// MIT © 2027 AiDeNier
 function mountControls(v,{frame,orient}){
  const room=window.tieRoom,locale=window.fabricText,t=locale.text;
  const panel=by('wardrobe'),summary=panel.querySelector('.summary'),desk=by('tieDesk');
@@ -142,7 +142,7 @@ function mountControls(v,{frame,orient}){
  const notices=by('FittingThirdPartyNotices').textContent.trim().split(/\n+(?=[^\n]+ — https:\/\/github\.com\/)/);
  // The MIT text is identical to that distributed with Three.js.
  const standard=notices[0].slice(notices[0].indexOf('MIT License'));
- licenseBlock(by('siProjectLicense'),'','','codeLabel',standard.replace(/^Copyright .+$/m,'Copyright (c) 2026 AiDeNier'));
+ licenseBlock(by('siProjectLicense'),'','','codeLabel',standard.replace(/^Copyright .+$/m,'Copyright (c) 2027 AiDeNier'));
  notices.forEach((block,i)=>{
   const [header,...text]=block.split('\n'),[name,url]=header.split(' — ');
   licenseBlock(by('siNotices'),name,url,'lib'+i,text.join('\n').trim())

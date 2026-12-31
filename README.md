@@ -23,6 +23,14 @@
 | 移動 | 指2本をそろえて動かす | 右ドラッグ |
 | 視点を戻す | ビュー下の戻る矢印 | 戻る矢印、または 0 キー |
 
+## Web版とソース版の違い
+
+[Web版](https://gmmsys.github.io/Fabric-Simulator/)では、最後の結び目がほどけてから布が床で静止するまでを事前に計算し、記録しています。これを**ベイク**と呼びます。落下をベイクすると、再生時に布や紐の衝突を繰り返し計算する負荷が減り、スマートフォンでも動きが滑らかになりやすくなります。
+
+紐を引く操作や、片方だけほどいた布の動きはリアルタイムです。落下時はほどく順番と最後につまんだ紐先に合わせた動きを再生します。記録がまだ読み込めていないときは、そのままリアルタイムで計算します。
+
+**このリポジトリの `main` とそのZIPは、落下もリアルタイムで計算します。** 自分のモデル、衣装、重力などに合わせて調整するときに、ベイクし直す必要はありません。配信用の記録は `gh-pages` ブランチだけにあります。
+
 ## 手元で動かす
 
 ZIP を展開して、フォルダ内の **`index.html`** をブラウザで開きます。Git で取得する場合も同じです。
@@ -47,6 +55,12 @@ Pull a ribbon and watch how the fabric shifts while one end is still tied. Relea
 - On a phone, use one finger to rotate, pinch to zoom and move two fingers together to pan. With a mouse, left-drag to rotate, scroll to zoom and right-drag to pan.
 - To run offline, extract the ZIP or clone this repository, keep the folders together and open **`index.html`** in a current browser with WebGL 2 and `DecompressionStream`. No build step or server is required.
 
+## Web demo and source version
+
+The [web demo](https://gmmsys.github.io/Fabric-Simulator/) uses **baked drops**. Precomputing the fall from the last knot opening to the fabric coming to rest reduces collision work during playback, which can help on phones. Pulling a ribbon and releasing one fastening still run live. Release order and the last tip you pull select the recording. If it is unavailable, the live solver handles that drop.
+
+The `main` branch and its ZIP simulate the entire fall in real time. You can change the body, garment or physics without regenerating recordings. Only the deployment branch (`gh-pages`) includes them.
+
 ## Source layout
 
 | Path | Purpose |
@@ -59,7 +73,9 @@ Pull a ribbon and watch how the fabric shifts while one end is still tied. Relea
 | [assets](assets) | Fitted mannequin, garment, physics and motion data. Each script contains gzip-compressed JSON in Base64. |
 | [vendor](vendor) | Three.js r188 and OrbitControls, bundled locally |
 
-The solver advances the fabric and cords in 1/120 s steps. The vertex shader applies the pose to the swimsuit. For geometry inspection, reading `mesh.geometry.attributes.fitMotion` computes a CPU snapshot of the current garment offsets. Read it once per mesh when exporting a frame. The cloth solver frees its mapping tables once the fabric settles.
+The live solver advances the fabric and cords in 1/120 s steps. The vertex shader poses the swimsuit and mannequin. Read `mesh.geometry.attributes.fitMotion` for a CPU snapshot of the current offsets or `body.geometry.attributes.fitNormal` for normal corrections. Read each once per mesh when exporting a frame.
+
+The optional WebAssembly SIMD routine in `src/cloth.js` applies the current cloth transforms. The Rust source and rebuild command are next to the embedded bytes. Browsers that cannot run the module use the JavaScript implementation. No compiler is required to play. The cloth solver releases its mapping buffers once the fabric settles.
 
 ## Privacy and license
 
@@ -67,4 +83,4 @@ The solver advances the fabric and cords in 1/120 s steps. The vertex shader app
 
 The app stores your language preference in your browser. Simulation runs locally. The app includes no analytics or upload feature. [GitHub Pages logs IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security when you visit the hosted version.
 
-© 2026 **AiDeNier** · [MIT License](LICENSE). The original mannequin is available under CC0 1.0. See [credits and third-party licenses](THIRD_PARTY_NOTICES.md) for the model source and the software used.
+© 2027 **AiDeNier** · [MIT License](LICENSE). The original mannequin is available under CC0 1.0. See [credits and third-party licenses](THIRD_PARTY_NOTICES.md) for the model source and the software used.

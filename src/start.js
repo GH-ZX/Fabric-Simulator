@@ -1,4 +1,4 @@
-// MIT © 2026 AiDeNier
+// MIT © 2027 AiDeNier
 // These are local scripts, so a checked-out copy works without an HTTP server.
 async function readAsset(name){
   const data=window.fabricData[name];

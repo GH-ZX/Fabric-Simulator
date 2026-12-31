@@ -1,4 +1,4 @@
-// MIT © 2026 AiDeNier
+// MIT © 2027 AiDeNier
 // Ties are strips with a fixed length,
 // a loop, a weighted end and (where fitted) ferrules. The two sides are independent.
 function tieWorkshop(V,table,cage,model){
@@ -132,7 +132,13 @@ function tieWorkshop(V,table,cage,model){
    return lerp(lerp(Math.max(floor,a),Math.max(floor,b),ix-i),lerp(Math.max(floor,c),Math.max(floor,e),ix-i),iy-j)
   }
   const hip=t.action==='left'||t.action==='right',chest=t.action==='chest'||t.neck>0||t.action==='neck',back=t.action==='back'||t.action==='tape';
+  let sampled=-1;
+  const sampledRoot=p3();
   function sampling(root){
+   // This chart lives in the knot's local frame. Pulling the tip or moving
+   // the camera does not change the geometry under an anchored bow.
+   if(!lap&&sampled===pc.fitRevision&&root.equals(sampledRoot))return;
+   sampled=pc.fitRevision;sampledRoot.copy(root);
    // A waist bow rests above the lap when the legs bend together.
    // Rotate the contact chart towards the local upward normal so the
    // knee, further along the thigh, is not mistaken for the pelvis.
@@ -569,12 +575,14 @@ function tieWorkshop(V,table,cage,model){
    }
    if(passes&&w>.00014)setClearance(X,begin,end,passes-1);
   }
-  let formed=null,toeCap=false;
+  let formed=null,toeCap=false,footRevision=0,capRevision=-1;
   function fitCap(){
    toeCap=false;
    if(!ankle||!standingDrop())return;
    for(const part of busts.values())if(part.fallMaterial&&part.released){toeCap=true;break}
    if(!toeCap)return;
+   if(capRevision===footRevision)return;
+   capRevision=footRevision;
    const A=live(ankle.m);
    gar.fill(0,number);
    if(formed){
@@ -600,9 +608,7 @@ function tieWorkshop(V,table,cage,model){
     }
    }
   }
-  function capContact(x,y,z,id){
-   const left=x<0,first=left?sides:0;
-   if(z<(left?frontLo:frontHi)-.036||!Number.isFinite(bounds[first]))return id;
+  function capContact(x,y,z,first){
    let gap=-Infinity,pick=0;
    for(let i=first,j=0;i<first+sides;i++,j+=3){
     const d=x*slope[j]+y*slope[j+1]+z*slope[j+2]-bounds[i];
@@ -636,8 +642,8 @@ function tieWorkshop(V,table,cage,model){
   let ledgeRevision=-1,heelZ=0;
   function innerArch(x,y,z,r){
    if(!ankle||y>ground+.064||Math.abs(x)>.05)return false;
-   if(ledgeRevision!==built){
-    ledgeRevision=built;heelZ=Math.min(frontLo,frontHi)-.263;
+   if(ledgeRevision!==footRevision){
+    ledgeRevision=footRevision;heelZ=Math.min(frontLo,frontHi)-.263;
     channelL.fill(-1);channelR.fill(1);
     const X=live(ankle.m),A=ankle.skin.A;
     for(let j=0;j<X.length;j+=3){
@@ -821,22 +827,27 @@ function tieWorkshop(V,table,cage,model){
   for(const {index} of list)for(let i=0;i<index.length;i++)rank[index[i]]=count++;
   let built=-1;
   function update(){
-   if(built===pc.fitRevision){if(!toeCap)fitCap();return}
+   if(built===pc.fitRevision){
+    if(!toeCap){fitCap();if(toeCap)tagGrid.fill(-1)}
+    return
+   }
+   tagGrid.fill(-1);
    const X=live(list[0].m),normal=list[0].normal;
-   let reorder=built<0;
-   if(built<0)footprints();
+   let reorder=built<0,footChanged=built<0;
    const areas=built<0?[null]:pc.fitAreas;
    for(const area of areas){
     if(area&&area.revision<=built)continue;
     const ids=area?.i,total=ids?ids.length:number;
     for(let i=0;i<total;i++){
      const k=ids?ids[i]:i,c=rank[k],a=3*k,j=3*c,x=X[a],y=X[a+1],z=X[a+2];
+     if(!footChanged&&(y<=ground+.20||pos[j+1]<=ground+.20))footChanged=true;
      pos[j]=x;pos[j+1]=y;pos[j+2]=z;
      norm[j]=normal[a];norm[j+1]=normal[a+1];norm[j+2]=normal[a+2];
      const b=at(x,y,z);
      if(cells[c]!==b){cells[c]=b;reorder=true}
     }
    }
+   if(footChanged){footRevision++;footprints()}
    if(reorder){
     // Re-link in the original sample order to preserve closest-point ties.
     hash.fill(-1);nearby.fill(0);
@@ -853,16 +864,24 @@ function tieWorkshop(V,table,cage,model){
   // Select the local tangent plane rather than a rounded sphere spanning a joint.
   // Check the containing cell first. Its nearest distance is a strict upper
   // bound for the 26 neighbours. Keep the original index order on ties.
-  function query(x,y,z){
+  function query(x,y,z,any=false){
    if(x<-.70||x>.70||z<-.59||z>.80||y<ground-.006||y>1.67)return -1;
    const i=Math.floor(x/size),j=Math.floor(y/size),l=Math.floor(z/size);
    const b=i+32+(j+8)*S+(l+28)*W;
    let mask=nearby[b];if(!mask)return -1;
    mask&=~(1<<13);
+   // On the toe cap the final contact is a support plane. The point
+   // search there only needs to establish that the surface is in reach.
+   const side=x<0?sides:0;
+   const cap=toeCap&&y<ground+.062&&z>.04&&z>=(x<0?frontLo:frontHi)-.036&&Number.isFinite(bounds[side]);
    let id=-1,best=.0225*.0225;
    for(let k=hash[b];k>=0;k=next[k]){
     const u=k*3,dx=x-pos[u],dy=y-pos[u+1],dz=z-pos[u+2],r=dx*dx+dy*dy+dz*dz;
-    if(r<best){id=k;best=r}
+    if(r<best){
+     if(any)return k;
+     if(cap)return capContact(x,y,z,side);
+     id=k;best=r
+    }
    }
    const centre=id,fx=x-i*size,fy=y-j*size,fz=z-l*size;
    // The search domain uses Float32 positions. Leave 1 micrometre clearance
@@ -876,10 +895,13 @@ function tieWorkshop(V,table,cage,model){
     const offset=visitor[bit];
     for(let k=hash[b+offset];k>=0;k=next[k]){
      const u=k*3,dx=x-pos[u],vy=y-pos[u+1],vz=z-pos[u+2],r=dx*dx+vy*vy+vz*vz;
-     if(r<best||(r===best&&offset<0&&id===centre&&id>=0)){id=k;best=r}
+     if(r<best||(r===best&&offset<0&&id===centre&&id>=0)){
+      if(any)return k;
+      if(cap)return capContact(x,y,z,side);
+      id=k;best=r
+     }
     }
    }
-   if(toeCap&&id>=0&&y<ground+.062&&z>.04)return capContact(x,y,z,id);
    return id
   }
 
@@ -898,7 +920,6 @@ function tieWorkshop(V,table,cage,model){
   // Test those actual mapped positions as well. Cache the nearest tangent in
   // 3.4 mm cells, signed distance is still evaluated per vertex.
   const tagGrid=new Int32Array(1<<18).fill(-1),closestCell=new Int32Array(tagGrid.length);
-  let filled=-1;
   function signedCell(x,y,z){
    if(x<-.67||x>.67||z<-.57||z>.78||y<ground-.006||y>1.67)return -1;
    const s=292,u=Math.floor(x*s),v=Math.floor(y*s),w=Math.floor(z*s);
@@ -911,7 +932,6 @@ function tieWorkshop(V,table,cage,model){
    return closestCell[slot]
   }
   function shell(X,j,radius){
-   const revision=2*built+Number(toeCap);if(filled!==revision){filled=revision;tagGrid.fill(-1)}
    const x=X[j],y=X[j+1],z=X[j+2];
    const index=signedCell(x,y,z);
    if(index<0)return;
@@ -1003,32 +1023,50 @@ function tieWorkshop(V,table,cage,model){
   // single tangent at the crease. 2 mm cells with a rounded 9 mm footprint
   // bridge the notch and remove jumps from one skin sample to its neighbour.
   const padW=96,padH=196,rear=new Float32Array(padW*padH);
-  let rearX=0,rearY=0,rearBuilt=-1;
+  const rowReady=new Uint8Array(padH),rowStart=new Int32Array(padH+11);
+  let rearX=0,rearY=0,rearBuilt=-1,samplesBuilt=-1,samples;
   function scanBack(){
-   const X=live(hip.m),A=hip.skin.A;
+   const A=hip.skin.A;
    let mx=0,my=0;
    for(let k=hipStart;k<hipEnd;k++){
     const j=3*k;
     mx+=pos[j]-A[3*hip.index[k-hipStart]];my+=pos[j+1]
    }
    rearX=mx/(hipEnd-hipStart);rearY=my/(hipEnd-hipStart);
-   rear.fill(1);
+   rearBuilt=built;rowReady.fill(0)
+  }
+  // Bin the surface by height. Only rows touched by the moving panel
+  // need a depth envelope, and once it passes the hip no bins are built.
+  function binRows(){
+   const X=live(hip.m),A=hip.skin.A;
+   samples??=new Float64Array(4*(X.length/3));
+   rowStart.fill(-1);
    const margin=.00425+gar[hipStart];
+   let n=0;
    for(let k=0;k<X.length;k+=3){
     if(A[k+2]>.018)continue;
     const u=(X[k]-rearX)*500+padW/2,v=(X[k+1]-rearY)*500+padH/2;
     if(u< -5||u>padW+5||v< -5||v>padH+5)continue;
-    const z=X[k+2]-margin;
-    for(let b=Math.max(0,Math.ceil(v-4.5)),b1=Math.min(padH-1,Math.floor(v+4.5));b<=b1;b++){
-     const row=b*padW,dy=(v-b)*(v-b);
-     const r=Math.sqrt(Math.max(0,20.25-dy));
-     for(let a=Math.max(0,Math.ceil(u-r)),a1=Math.min(padW-1,Math.floor(u+r));a<=a1;a++){
-      const m=z+.000244*(dy+(u-a)*(u-a));
-      if(m<rear[row+a])rear[row+a]=m
-     }
+    const bin=Math.floor(v)+5;
+    samples[n]=u;samples[n+1]=v;samples[n+2]=X[k+2]-margin;samples[n+3]=rowStart[bin];
+    rowStart[bin]=n;n+=4
+   }
+   samplesBuilt=built
+  }
+  function sampleRow(b){
+   if(samplesBuilt!==built)binRows();
+   const row=b*padW;
+   rear.fill(1,row,row+padW);
+   for(let t=b;t<=b+9;t++)for(let n=rowStart[t];n>=0;n=samples[n+3]){
+    const y=samples[n+1]-b;
+    if(y< -4.5||y>4.5)continue;
+    const u=samples[n],z=samples[n+2],dy=y*y,r=Math.sqrt(Math.max(0,20.25-dy));
+    for(let a=Math.max(0,Math.ceil(u-r)),a1=Math.min(padW-1,Math.floor(u+r));a<=a1;a++){
+     const m=z+.000244*(dy+(u-a)*(u-a));
+     if(m<rear[row+a])rear[row+a]=m
     }
    }
-   rearBuilt=built
+   rowReady[b]=1
   }
   function rearPanel(X,j,amount,z0){
    if(!hip||pinch===1||z0>.021||amount<=.02)return;
@@ -1036,6 +1074,8 @@ function tieWorkshop(V,table,cage,model){
    const u=(X[j]-rearX)*500+padW/2,v=(X[j+1]-rearY)*500+padH/2;
    if(u<=0||u>=padW-1||v<=0||v>=padH-1)return;
    const a=u|0,b=v|0,i=b*padW+a;
+   if(!rowReady[b])sampleRow(b);
+   if(!rowReady[b+1])sampleRow(b+1);
    const h=lerp(lerp(rear[i],rear[i+1],u-a),lerp(rear[i+padW],rear[i+padW+1],u-a),v-b);
    const d=X[j+2]-h;
    if(d<=-.001||d>=.031)return;
@@ -1044,9 +1084,91 @@ function tieWorkshop(V,table,cage,model){
   }
   const planted=()=>[...footprint[0],...footprint[1]];
   const unchanged=bed=>bed.every((x,i)=>Math.abs(footprint[i>>4][i&15]-x)<.00145);
-  return{planted,unchanged,update,query,push,pos,norm,gar,groundEdge,land,shell,joint,rearPanel,toeClearance,stepOver,setClearance}
+  return{planted,unchanged,update,query,push,pos,norm,gar,groundEdge,land,shell,joint,rearPanel,toeClearance,stepOver,setClearance,
+   get bent(){return pinch>0},get striding(){return toeProfiles[0].active||toeProfiles[1].active}}
  }
  let field;
+ // The small SIMD module implements only skinRange's weighted transforms.
+ // The JS path below is also used if the host blocks WebAssembly.
+ // To reproduce the bytes, save the Rust source below as skin.rs, then run
+ // rustc skin.rs --crate-type cdylib --target wasm32-unknown-unknown -C target-feature=+simd128 -C opt-level=3 -C panic=abort -C strip=symbols -C link-arg=--export=__heap_base -C link-arg=-zstack-size=0 -o skin.wasm
+ // Compiled with rustc 1.96.1. No imports, system calls or motion data.
+ /*
+#![no_std]
+use core::arch::wasm32::*;
+#[panic_handler] fn panic(_: &core::panic::PanicInfo) -> ! { unreachable() }
+
+#[no_mangle]
+pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
+    matrix: *const f64, index: *const u16, factor: *const f64, limit: *const u32,
+    blend: *const f64, begin: usize, end: usize, mut v: usize,
+    k: f64, fade: f64, floor: f64, skip: u32) {
+    let mut s = if v == 0 { 0 } else { *limit.add(v - 1) as usize };
+    for i in begin..end {
+        let stop = *limit.add(v) as usize;
+        let b = *blend.add(v);
+        v += 1;
+        let a = if k == 1. && fade == 1. { 1. } else { k * (b + (1. - b) * fade) };
+        if a == 0. { s = stop; if skip != 0 { continue; } }
+        let p = rest.add(3*i);
+        let (u,h,w) = (*p as f64, *p.add(1) as f64, *p.add(2) as f64);
+        let mut xy = f64x2_splat(0.);
+        let mut z = 0.;
+        while s < stop {
+            let m = matrix.add(*index.add(s) as usize);
+            let f = *factor.add(s);
+            let column = |j| v128_load(m.add(j) as *const v128);
+            let q = f64x2_add(f64x2_mul(column(0),f64x2_splat(u)),
+                              f64x2_mul(column(2),f64x2_splat(h)));
+            let r = f64x2_add(f64x2_add(q,f64x2_mul(column(4),f64x2_splat(w))),column(6));
+            xy = f64x2_add(xy,f64x2_mul(f64x2_splat(f),r));
+            z += f * (*m.add(8)*u + *m.add(9)*h + *m.add(10)*w + *m.add(11));
+            s += 1;
+        }
+        let p = fit.add(3*i);
+        let mix = |j,to| {let from = *p.add(j) as f64; from+(to-from)*a};
+        let out = x.add(4*i);
+        *out = mix(0,f64x2_extract_lane::<0>(xy)) as f32;
+        *out.add(1) = mix(1,f64x2_extract_lane::<1>(xy)).max(floor) as f32;
+        *out.add(2) = mix(2,z) as f32;
+        *out.add(3) = 1.;
+    }
+}
+ */
+ let mappingModule;
+ function buildMappingModule(){
+  if(mappingModule===undefined){
+   try{mappingModule=new WebAssembly.Module(new Uint8Array([
+   0,97,115,109,1,0,0,0,1,19,1,96,15,127,127,127,127,127,127,127,127,127,127,127,124,124,124,127,0,3,
+   2,1,0,5,3,1,0,0,6,16,3,127,1,65,0,11,127,0,65,0,11,127,0,65,0,11,7,44,4,6,
+   109,101,109,111,114,121,2,0,4,115,107,105,110,0,0,10,95,95,100,97,116,97,95,101,110,100,3,1,11,95,
+   95,104,101,97,112,95,98,97,115,101,3,2,10,162,5,1,159,5,13,3,127,2,124,1,127,1,123,3,127,1,
+   124,1,123,1,124,1,123,1,124,1,123,1,124,1,125,2,64,2,64,32,10,13,0,65,0,33,15,12,1,11,
+   32,6,32,10,65,2,116,106,65,124,106,40,2,0,33,15,11,2,64,32,8,32,9,79,13,0,32,11,68,0,
+   0,0,0,0,0,240,63,97,32,12,68,0,0,0,0,0,0,240,63,97,113,33,16,3,64,32,6,32,10,65,
+   2,116,106,40,2,0,33,17,2,64,2,64,2,64,32,16,69,13,0,68,0,0,0,0,0,0,240,63,33,18,
+   12,1,11,32,15,32,17,32,11,32,7,32,10,65,3,116,106,43,3,0,34,19,32,12,68,0,0,0,0,0,
+   0,240,63,32,19,161,162,160,162,34,18,68,0,0,0,0,0,0,0,0,98,27,33,15,32,14,69,13,0,32,
+   18,68,0,0,0,0,0,0,0,0,98,13,0,32,17,33,15,12,1,11,32,8,65,3,108,65,2,116,33,20,
+   2,64,2,64,32,17,32,15,75,13,0,68,0,0,0,0,0,0,0,0,33,19,253,12,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,33,21,12,1,11,32,17,32,15,107,33,22,32,4,32,15,65,1,116,106,
+   33,23,32,5,32,15,65,3,116,106,33,24,32,1,32,20,106,34,15,42,2,8,187,34,25,253,20,33,26,32,
+   15,42,2,4,187,34,27,253,20,33,28,32,15,42,2,0,187,34,29,253,20,33,30,253,12,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,33,21,68,0,0,0,0,0,0,0,0,33,19,3,64,32,19,32,24,
+   43,3,0,34,31,32,3,32,23,47,1,0,65,3,116,106,34,15,43,3,88,32,15,43,3,64,32,29,162,32,
+   15,43,3,72,32,27,162,160,32,15,43,3,80,32,25,162,160,160,162,160,33,19,32,21,32,31,253,20,32,15,
+   253,0,0,48,32,30,32,15,253,0,0,0,253,242,1,32,28,32,15,253,0,0,16,253,242,1,253,240,1,32,
+   26,32,15,253,0,0,32,253,242,1,253,240,1,253,240,1,253,242,1,253,240,1,33,21,32,23,65,2,106,33,
+   23,32,24,65,8,106,33,24,32,22,65,127,106,34,22,13,0,11,32,17,33,15,11,32,0,32,8,65,4,116,
+   106,34,23,32,18,32,21,253,33,0,32,2,32,20,106,34,24,42,2,0,187,34,31,161,162,32,31,160,182,56,
+   2,0,32,23,32,13,32,18,32,21,253,33,1,32,24,42,2,4,187,34,31,161,162,32,31,160,34,31,32,31,
+   32,31,98,27,34,31,32,31,32,13,32,13,32,13,98,27,34,25,32,31,32,25,100,27,182,56,2,4,32,24,
+   42,2,8,33,32,32,23,65,128,128,128,252,3,54,2,12,32,23,32,18,32,19,32,32,187,34,31,161,162,32,
+   31,160,182,56,2,8,11,32,10,65,1,106,33,10,32,8,65,1,106,34,8,32,9,71,13,0,11,11,11,
+  ]))}catch{mappingModule=null}
+  }
+  return mappingModule
+ }
  // Triangulated cloth proxy. Distances hold the sewing lines and bias threads,
  // weaker chords resist excessive bending. An open cut removes only its own
  // bridging faces. All pressure and locomotion inputs stay in the live pose.
@@ -1599,9 +1721,9 @@ function tieWorkshop(V,table,cage,model){
    if(X[i+1]>ground+.023||a<1||b<1||a>=res-1||b>=res-1)return;
    const u=a|0,v=b|0,x=a-u,z=b-v,k=v*res+u;
    const cap=lerp(lerp(cordBed[k],cordBed[k+1],x),lerp(cordBed[k+res],cordBed[k+res+1],x),z);
-   if(cap<=0||field.query(X[i],X[i+1],X[i+2])>=0)return;
    const d=ground+cap+.0013-X[i+1];
-   if(d>-.002)X[i+1]+=stackAmt*(d>.002?d:(d+.002)**2/.008)
+   if(cap>0&&d>-.002&&field.query(X[i],X[i+1],X[i+2],true)<0)
+    X[i+1]+=stackAmt*(d>.002?d:(d+.002)**2/.008)
   }
   function landedSurface(){
    stackAmt=0;
@@ -1656,6 +1778,26 @@ function tieWorkshop(V,table,cage,model){
    p.y+=k*restDepth(p,r+.0014)
   }
   const ribbons=[];
+  // The left and right tapes query the same cloth. A small box for each
+  // consecutive block lets both reject distant folds before projecting it.
+  const block=64;
+  let mapFrame=0;
+  function clothBlocks(e){
+   if(e.boxFrame===mapFrame)return e.box;
+   const X=e.data.X,out=e.box??=new Float32Array(Math.ceil(X.length/(4*block))*6);
+   for(let j=0,t=0;j<X.length;j+=4*block,t+=6){
+    const end=Math.min(j+4*block,X.length);
+    let ax=Infinity,ay=Infinity,az=Infinity,bx=-Infinity,by=-Infinity,bz=-Infinity;
+    for(let k=j;k<end;k+=4){
+     const x=X[k],y=X[k+1],z=X[k+2];
+     ax=Math.min(ax,x);ay=Math.min(ay,y);az=Math.min(az,z);
+     bx=Math.max(bx,x);by=Math.max(by,y);bz=Math.max(bz,z)
+    }
+    out[t]=ax;out[t+1]=ay;out[t+2]=az;out[t+3]=bx;out[t+4]=by;out[t+5]=bz
+   }
+   e.boxFrame=mapFrame;
+   return out
+  }
   function ribbonPath(tag,side){
    const info=seams[tag],part=cloth.find(e=>e.info.slot===info.slot);
    const {X,origin}=part.data;
@@ -1680,17 +1822,38 @@ function tieWorkshop(V,table,cage,model){
     lastLift=age;
     canopy.fill(-1);
     const start=rings[0].here;
+    let lo=dim,hi=0,bottom=dim,top=0;
+    for(let u=1;u<=last;u++){
+     const p=rings[u].here,y=p.y-start.y;
+     if(y>.041||y<-.226)continue;
+     const h=38+(nz*(p.x-start.x)-nx*(p.z-start.z))/pitch,v=13-y/pitch;
+     const i=Math.round(h),j=Math.round(v);
+     if(i<4||i>=dim-4||j<4||j>=dim-4)continue;
+     lo=Math.min(lo,i-3);hi=Math.max(hi,i+3);
+     bottom=Math.min(bottom,j-3);top=Math.max(top,j+3)
+    }
+    const minY=Math.max(-.215,(12.49-top)*pitch),maxY=Math.min(.035,(13.51-bottom)*pitch);
+    const minH=(lo-38.51)*pitch,maxH=(hi-37.49)*pitch;
     for(const e of cloth){
-     const m=e.data.X;
-     for(const [a,b]of e.info.ranges)for(let k=a*4;k<b*4;k+=4){
-      if(e===part&&k>=4*info.start&&k<4*info.end)continue;
-      const y=m[k+1]-start.y;
-      if(y>.035||y<-.215||m[k+3]<.5)continue;
-      const x=m[k]-start.x,z=m[k+2]-start.z;
-      const i=Math.round(38+(nz*x-nx*z)/pitch),j=Math.round(13-y/pitch);
-      if(i<1||i>=dim-1||j<1||j>=dim-1)continue;
-      const d=nx*x+nz*z;
-      if(d>canopy[i+j*dim])canopy[i+j*dim]=d
+     const m=e.data.X,box=e===part?null:clothBlocks(e);
+     for(const [a,b]of e.info.ranges)for(let s=Math.floor(a/block);s*block<b;s++){
+      if(box){
+       const t=s*6;
+       if(box[t+4]-start.y<minY||box[t+1]-start.y>maxY)continue;
+       if(nz*(box[t+3]-start.x)-nx*(box[t+(nx<0?5:2)]-start.z)<minH||
+          nz*(box[t]-start.x)-nx*(box[t+(nx<0?2:5)]-start.z)>maxH)continue
+      }
+      const end=4*Math.min((s+1)*block,b);
+      for(let k=4*Math.max(a,s*block);k<end;k+=4){
+       if(!box&&k>=4*info.start&&k<4*info.end)continue;
+       const y=m[k+1]-start.y;
+       if(y>maxY||y<minY||m[k+3]<.5)continue;
+       const x=m[k]-start.x,z=m[k+2]-start.z;
+       const i=Math.round(38+(nz*x-nx*z)/pitch);
+       if(i<lo||i>hi)continue;
+       const n=i+Math.round(13-y/pitch)*dim,d=nx*x+nz*z;
+       if(d>canopy[n])canopy[n]=d
+      }
      }
     }
     // The first rings are stitched through the clasp. Only the free span
@@ -1841,10 +2004,49 @@ function tieWorkshop(V,table,cage,model){
   if(top)for(const key of ['neck','tape'])for(const side of [0,1])ribbons.push(ribbonPath(key,side));
   // The fit weights and the bias of the first released seam stay fixed
   // until restore. Decode non-zero influences once, in their original order.
+  let kernel;
+  function vectorKernel(){
+   const module=buildMappingModule();
+   if(!module)return false;
+   try{
+    const {skin,memory,__heap_base}=new WebAssembly.Instance(module).exports;
+    let used=Math.max(16,__heap_base.value),n=0,bytes=matrix.length*8;
+    for(const {data,info,w} of cloth){
+     n=Math.max(n,data.X.length/4);
+     bytes+=32+w.length/(info.stride||7)*(12+10*(info.stride?8:4))
+    }
+    const pages=Math.ceil((used+bytes+n*40+32-memory.buffer.byteLength)/65536);
+    if(pages>0)memory.grow(pages);
+    function alloc(Type,size){
+     const data=new Type(memory.buffer,used,size);
+     used+=Math.ceil(data.byteLength/8)*8;
+     return data
+    }
+    const M=alloc(Float64Array,matrix.length),rest=alloc(Float32Array,n*3);
+    const fit=alloc(Float32Array,n*3),out=alloc(Float32Array,n*4);
+    function update(){
+     for(let i=0;i<M.length;i+=12){
+      for(let k=0;k<4;k++){
+       M[i+2*k]=matrix[i+k];M[i+2*k+1]=matrix[i+4+k];M[i+8+k]=matrix[i+8+k]
+      }
+     }
+    }
+    function range(X,origin,orig,map,start,end,v,k,fade,skip){
+     rest.set(origin.subarray(3*start,3*end),3*start);
+     fit.set(orig.subarray(3*start,3*end),3*start);
+     if(skip)out.set(X.subarray(4*start,4*end),4*start);
+     skin(out.byteOffset,rest.byteOffset,fit.byteOffset,M.byteOffset,map.index.byteOffset,
+      map.factor.byteOffset,map.limit.byteOffset,map.blend.byteOffset,start,end,v,k,fade,ground+.0007,+skip);
+     X.set(out.subarray(4*start,4*end),4*start)
+    }
+    return {alloc,update,range}
+   }catch{return false}
+  }
   function prepareMap(e){
    const {info,w}=e,stride=info.stride||7,n=info.stride?8:4,count=w.length/stride;
-   const index=new Uint16Array(n*count),factor=new Float64Array(n*count);
-   const limit=new Uint32Array(count),blend=new Float64Array(count);
+   const alloc=kernel?kernel.alloc:(T,size)=>new T(size);
+   const index=alloc(Uint16Array,n*count),factor=alloc(Float64Array,n*count);
+   const limit=alloc(Uint32Array,count),blend=alloc(Float64Array,count);
    for(let v=0,t=0,s=0;v<count;v++,t+=stride){
     let remain=1,amount=0;
     for(let slot=0;slot<n;slot++){
@@ -1857,41 +2059,64 @@ function tieWorkshop(V,table,cage,model){
    }
    return {index,factor,limit,blend}
   }
+  // Keep the dense interpolation loop independent of the contact solver.
+  // The same cage matrices are read hundreds of times per frame.
+  const transforms=new Float64Array(matrix.length);
+  function skinRange(X,origin,orig,map,start,end,v,k,fade,skip){
+   const {index,factor,limit,blend}=map,M=transforms;
+   const floor=ground+.0007,free=k===1&&fade===1;
+   let s=v?limit[v-1]:0;
+   for(let i=start;i<end;i++,v++){
+    const g=i*3,j=4*i,stop=limit[v];
+    const a=free?1:k*lerp(blend[v],1,fade);
+    if(!a){s=stop;if(skip)continue}
+    const x=origin[g],y=origin[g+1],z=origin[g+2];
+    let px=0,py=0,pz=0;
+    for(;s<stop;s++){
+     const w=factor[s],u=index[s];
+     px+=w*(M[u]*x+M[u+1]*y+M[u+2]*z+M[u+3]);
+     py+=w*(M[u+4]*x+M[u+5]*y+M[u+6]*z+M[u+7]);
+     pz+=w*(M[u+8]*x+M[u+9]*y+M[u+10]*z+M[u+11])
+    }
+    X[j]=lerp(orig[g],px,a);X[j+1]=Math.max(floor,lerp(orig[g+1],py,a));X[j+2]=lerp(orig[g+2],pz,a);X[j+3]=1
+   }
+  }
+  function fitRange(X,origin,blend,start,end,v,k,fade,skip){
+   const free=k===1&&fade===1,lower=.00145*step(0,.14,age),radius=top?.00250:.00200;
+   const {shell,joint,rearPanel,toeClearance,stepOver,bent,striding}=field;
+   for(let i=start;i<end;i++,v++){
+    const j=4*i,a=free?1:k*lerp(blend[v],1,fade);
+    if(!a&&skip)continue;
+    if(!top&&a<.09)shell(X,j,lower);
+    if(a<=.000001)continue;
+    shell(X,j,a>=.09?radius+.00035:radius*step(0,.09,a)+.00035);
+    if(!top){if(bent)joint(X,j,a);rearPanel(X,j,a,origin[3*i+2])}
+    if(all&&X[j+1]<ground+.067)toeClearance(X,j,!!drop);
+    if(striding&&all&&!top&&X[j+1]<ground+.16)stepOver(X,j)
+   }
+  }
   function mapToMesh(){
    localMap();
+   kernel??=vectorKernel();
+   if(kernel)kernel.update();else transforms.set(matrix);
+   const skin=kernel?kernel.range:skinRange;
    const k=step(0,.18,age),fade=all?step(0,.063,fall):0;
    for(const e of cloth){
-    const {X,origin,attr}=e.data,{info}=e;const orig=live(e.m);
-    const {index,factor,limit,blend}=e.map??=prepareMap(e);
-    // Zero-weight vertices stay fixed once the pressure and skin margin
-    // have settled. The trim is also used by the separate ribbon solver.
-    const fixed=!all&&age>=.14&&info.slot!==1,skip=fixed&&e.map.revision===pc.fitRevision;
-    e.map.revision=fixed?pc.fitRevision:-1;
-    let s=0,v=0;
-    for(const [start,end]of info.ranges)for(let i=start;i<end;i++,v++){
-     const g=i*3,x=origin[g],y=origin[g+1],z=origin[g+2],j=4*i;
-     const a=k*(all?lerp(blend[v],1,fade):blend[v]);
-     let px=0,py=0,pz=0;
-     const stop=limit[v];
-     if(!a){s=stop;if(skip)continue}
-     for(;s<stop;s++){
-      const weight=factor[s],u=index[s];
-      px+=weight*(matrix[u]*x+matrix[u+1]*y+matrix[u+2]*z+matrix[u+3]);
-      py+=weight*(matrix[u+4]*x+matrix[u+5]*y+matrix[u+6]*z+matrix[u+7]);
-      pz+=weight*(matrix[u+8]*x+matrix[u+9]*y+matrix[u+10]*z+matrix[u+11])
-     }
-     X[j]=lerp(orig[g],px,a);X[j+1]=Math.max(ground+.0007,lerp(orig[g+1],py,a));X[j+2]=lerp(orig[g+2],pz,a);X[j+3]=1
-     if(!top&&a<.09)field.shell(X,j,.00145*step(0,.14,age));
-     if(a>.000001){
-      field.shell(X,j,(top?.00250:.00200)*step(0,.09,a)+.00035);
-      if(!top){field.joint(X,j,a);field.rearPanel(X,j,a,z)}
-      if(all&&X[j+1]<ground+.067)field.toeClearance(X,j,!!drop);
-      if(all&&!top&&X[j+1]<ground+.16)field.stepOver(X,j)
-     }
+    const {X,origin,attr}=e.data,{info}=e,orig=live(e.m);
+    const map=e.map??=prepareMap(e);
+    // The trim is also used by the separate ribbon solver.
+    const fixed=!all&&age>=.14&&info.slot!==1,skip=fixed&&map.revision===pc.fitRevision;
+    map.revision=fixed?pc.fitRevision:-1;
+    let v=0;
+    for(const [start,end]of info.ranges){
+     skin(X,origin,orig,map,start,end,v,k,fade,skip);
+     fitRange(X,origin,map.blend,start,end,v,k,fade,skip);
+     v+=end-start
     }
     attr.needsUpdate=true
    }
    landedSurface();
+   mapFrame++;
    for(const t of ribbons)t.slide();
   }
   function curve(seam){
@@ -2133,17 +2358,20 @@ function tieWorkshop(V,table,cage,model){
     const dx=x-u,dy=y-v,dz=z-w,l2=dx*dx+dy*dy+dz*dz;
     const capacity=(all?1:Math.min(1,inv[i]*2)),rad=top?.0048:.0054;
     const divisions=l2<.00006724?1:Math.min(6,Math.ceil(Math.sqrt(l2)/.0078));
-    let touched=false,prev=-1;
+    let touched=false,prev=-1,clear=false;
     for(let pass=1;pass<=divisions+3;pass++){
      let h=Math.min(1,pass/divisions);
      const id=field.query(lerp(u,x,h),lerp(v,y,h),lerp(w,z,h));
      if(pass>divisions&&(id<0||id===prev))break;
-     prev=id;if(id<0)continue;
+     prev=id;
+     // At the final sample, an unchanged contact has already been tested
+     // with a larger margin than the retry pass. A floor push invalidates it.
+     if(id<0){if(h===1){clear=true;break}continue}
      const j=id*3,nx=norm[j],ny=norm[j+1],nz=norm[j+2];
      const ax=x-body[j],ay=y-body[j+1],az=z-body[j+2],sd=ax*nx+ay*ny+az*nz;
      if(h<1&&ax*ax+ay*ay+az*az-sd*sd>.00050)continue;
      const margin=rad+gar[id],g=margin-sd;
-     if(g<=.00005)continue;
+     if(g<=.00005){if(h===1){clear=true;break}continue}
      const push=capacity*Math.min(g,.0295);
      x+=nx*push;y+=ny*push;z+=nz*push;
      const vn=(x-old[k])*nx+(y-old[k+1])*ny+(z-old[k+2])*nz;
@@ -2155,11 +2383,11 @@ function tieWorkshop(V,table,cage,model){
     }
     if(field.groundEdge(x,y,z,rad,!!drop)){
      const sx=field.land.dx,sz=field.land.dz;
-     x+=sx;z+=sz;old[k]+=sx*.92;old[k+2]+=sz*.92;touched=true
+     x+=sx;z+=sz;old[k]+=sx*.92;old[k+2]+=sz*.92;touched=true;clear=false
     }
     // Contact against a second surface may change the nearest triangle, in
     // particular at the two thighs and on the side of the moving toes.
-    if(touched||!all||y<ground+.105){
+    if(!clear&&(touched||!all||y<ground+.105)){
      for(let retry=0;retry<5;retry++){
       const id=field.query(x,y,z);if(id<0)break;
       const j=id*3,nx=norm[j],ny=norm[j+1],nz=norm[j+2];
@@ -2349,7 +2577,7 @@ function tieWorkshop(V,table,cage,model){
     if(idle>38||drop&&drop.still>=3){if(drop)drop.bed=field.planted();resting=true;break}
    }
    previous.set(ref);mapToMesh()
-   if(resting)for(const e of cloth)e.map=null;
+   if(resting){kernel=null;for(const e of cloth)e.map=null}
   }
   function restore(){
    for(const e of cloth){
@@ -2357,7 +2585,7 @@ function tieWorkshop(V,table,cage,model){
     for(const [a,b]of e.info.ranges)e.data.X.fill(0,a*4,b*4);
     e.data.attr.needsUpdate=true
    }
-   for(const e of cloth)e.map=null;
+   kernel=null;for(const e of cloth)e.map=null;
    for(const t of ribbons)t.reset();
    drop=null;stackAmt=0;seamsOut.clear();age=spent=fall=pool=idle=0;resting=all=false;frame.set(firstFrame)
   }
@@ -2394,8 +2622,8 @@ function tieWorkshop(V,table,cage,model){
    while(a<b-1){let i=(a+b)>>1;if(arcs[i]<value)a=i;else b=i}
    return out.copy(rings[a].here).lerp(rings[b].here,(value-arcs[a])/Math.max(1e-8,arcs[b]-arcs[a]))
   }
-  function fetch(X){for(const r of rings)center(X,r.at,cols,r.here)}
-  return{start,end,cols,rings,length,width,rest,sample,fetch}
+  function readCenters(X){for(const r of rings)center(X,r.at,cols,r.here)}
+  return{start,end,cols,rings,length,width,rest,sample,readCenters,fetch:readCenters}
  }
  function tail(t,m,side,axis,edge,target){
   const satin=t.kind==='satin',neck=!!t.neck,hip=t.action==='left'||t.action==='right';
@@ -2498,7 +2726,7 @@ function tieWorkshop(V,table,cage,model){
    let age=elapsed-alpha;
    progress=soft(age/duration);amount=step(0,.133,age);
    if(age<0){if(sheen){dye.array.set(base.subarray(3*a,3*c),3*a);dye.needsUpdate=true}X.fill(0,4*a,4*(bits.at(-1)??c));return;}
-   loop.fetch(raw);end.fetch(raw);if(support)support.fetch(raw);
+   loop.readCenters(raw);end.readCenters(raw);if(support)support.readCenters(raw);
    const root=loop.rings[0].here;
    let sep=step(.22,1,progress);
    knot.copy(root).addScaledVector(axisH,sign*(hip?.0094:satin?.00035:.004)*sep).addScaledVector(axis,(satin?.0019:.002)*sep);
