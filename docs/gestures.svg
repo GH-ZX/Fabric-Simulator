@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 292" role="img" aria-labelledby="title desc">
+ <title id="title">紐の操作 · Pulling the ties</title>
+ <desc id="desc">Select a knot, pull the marked end away from it, then reset the outfit. Use a mouse or your finger.</desc>
+ <defs>
+  <linearGradient id="wash" x2="1" y2="1"><stop stop-color="#fff8f4"/><stop offset="1" stop-color="#f7edf0"/></linearGradient>
+  <linearGradient id="silk" x1=".1" x2=".9" y2=".9"><stop stop-color="#204964"/><stop offset=".4" stop-color="#59a1bd"/><stop offset="1" stop-color="#22496c"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#fae2ed"/><stop offset="1" stop-color="#fae2ed" stop-opacity=".03"/></radialGradient>
+  <g id="knot" fill="none" stroke="url(#silk)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M-5 0C-61-61-65 8-33 3L-3 1M5 0C61-61 65 8 33 3L3 1"/>
+   <path d="M1 2C22 34 1 37 16 56"/>
+   <rect x="-7" y="-10" width="14" height="20" rx="4" fill="#437c9a" stroke="#346381" stroke-width="1"/>
+   <path d="M16 55L19 60" stroke="#d2a063"/>
+  </g>
+  <g id="tip">
+   <circle r="29" fill="#fff" opacity=".86"/>
+   <circle r="26" fill="#c56588" fill-opacity=".21" stroke="#aa416c" stroke-width="2.5"/>
+   <circle r="9" fill="#a53260" stroke="#fff" stroke-width="2.5"/>
+  </g>
+  <g id="hand" stroke="#503748" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="#fff">
+   <path d="M-1 33V5a5.5 5.5 0 0 1 11 0v18-6a5.5 5.5 0 0 1 11 0v7-4a5 5 0 0 1 10 0v7-3a5 5 0 0 1 10 0v12c0 14-9 18-9 24H6c-1-8-17-16-20-25-2-6 4-10 8-6Z"/>
+  </g>
+ </defs>
+ <rect width="1152" height="292" rx="22" fill="url(#wash)"/>
+ <path d="M384 32V260M768 32V260" stroke="#e6d2d8" stroke-width="1.5"/>
+ <g font-size="15" fill="#904960" font-family="Verdana,sans-serif" letter-spacing="2">
+   <text x="32" y="43">01</text><text x="416" y="43">02</text><text x="800" y="43">03</text>
+ </g>
+ <g transform="translate(187 90)">
+  <path d="M0 0C-40 25-14 48-49 65" stroke="#295c7c" stroke-width="9" fill="none"/>
+  <use href="#knot"/>
+  <use href="#tip" transform="translate(-49 65)"/>
+  <path d="M-30 69L13 119L16 100L39 94Z" fill="white" stroke="#503748" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M-70 93L-79 104M-82 73L-96 77M-83 51L-95 44" stroke="#ac416b" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(628 76)">
+  <circle cx="-110" cy="76" r="63" fill="url(#halo)"/>
+  <path d="M-3 2C-46 37-62 42-115 80" stroke="#295c7c" stroke-width="9" fill="none"/>
+  <use href="#knot"/>
+  <path d="M-62 6L-129 48M-126 30L-130 49L-109 52" stroke="#ac416b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+  <use href="#tip" transform="translate(-115 80)"/>
+  <use href="#hand" transform="translate(-111 82) rotate(-21) scale(.94)"/>
+ </g>
+ <g transform="translate(955 122)">
+  <circle r="73" fill="#fff" stroke="#dfc2cd" stroke-width="1.5"/>
+  <path d="M-35-13A41 41 0 1 1-31 27M-38-38V-10H-10" fill="none" stroke="#893855" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-14 5L-3 16L17-6" fill="none" stroke="#267171" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <g text-anchor="middle" fill="#4a2c3d" font-family="'Segoe UI','Yu Gothic UI',sans-serif" font-size="23" font-weight="600">
+  <text x="192" y="252">結び目を選ぶ　Select</text>
+  <text x="576" y="252">丸を引く　Pull</text>
+  <text x="960" y="252">元に戻す　Reset</text>
+ </g>
+</svg>
