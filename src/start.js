@@ -1,0 +1,46 @@
+// MIT © 2027 AiDeNier
+// These are local scripts, so a checked-out copy works without an HTTP server.
+async function readAsset(name){
+  const data=window.fabricData[name];
+  if(!data)throw Error('Missing asset: '+name);
+  const bytes=decodeTyped(data,Uint8Array);
+  delete window.fabricData[name];
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).json();
+}
+
+function failed(error){
+  console.error(error);
+  const label=document.getElementById('siLoading'),retry=document.getElementById('retry');
+  document.getElementById('loading').hidden=false;
+  label.textContent=window.fabricText?.text('loadError')||'Please extract the complete folder and reload.';
+  retry.textContent=document.documentElement.lang==='ja'?'再読み込み':'Reload';
+  retry.hidden=false;
+  retry.onclick=()=>location.reload();
+}
+
+async function startFitting(){
+  const v=makeViewer();
+  const [body,top,bottom,cage,coefficients]=await Promise.all(['body','top','bottom','panels','motion'].map(readAsset));
+  body.outfits={Riviera_Top:top,Riviera_Bottom:bottom};
+  const model=await fitModel(v,body);
+  window.salonApp=cameraControls(v);
+  window.fabricMotion=makeFabricMotion(v,model,coefficients);
+  window.tieRoom=tieWorkshop(v,fittings,cage,model);
+  mountControls(v,window.salonApp);
+  const app={viewer:v,body:model.pc};
+  window.fabricSimulator=app;
+  by('loading').hidden=true;
+  let then=0;
+  function run(now){
+    const dt=then?Math.min(.1,(now-then)/1000):0;
+    then=now;
+    if(!document.hidden){v.tick(dt);v.draw()}
+    requestAnimationFrame(run);
+  }
+  document.addEventListener('visibilitychange',()=>{then=0});
+  by('view').addEventListener('webglcontextlost',e=>{e.preventDefault();failed(Error('WebGL context lost'))});
+  by('view').addEventListener('webglcontextrestored',()=>{by('loading').hidden=true;v.reshape()});
+  requestAnimationFrame(run);
+}
+startFitting().catch(failed);

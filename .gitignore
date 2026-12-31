@@ -1,0 +1,22 @@
+# The public build contains text, SVG artwork and packed runtime data.
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
+*.log
+*.bak
+*.zip
+*.blend*
+*.fbx
+*.glb
+*.unitypackage
+*.mp4
+*.png
+*.jpeg
+*.jpg
+*.webp
+*.psd
+*.tmp

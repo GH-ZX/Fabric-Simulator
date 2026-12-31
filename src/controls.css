@@ -1,0 +1,295 @@
+/* Fabric Simulator single-outfit controls */
+#salon:not(.focus) #wardrobe{display:block;overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px}
+#salon #wardrobe .summary{--space:20px;--button:41px;padding:clamp(18px,3.1vh,36px) clamp(20px,2.1vw,34px)}
+#salon :is(#switchPC,#siManual,#siRestore) svg{flex:none;margin:0}
+#salon .si-brand,#salon .si-brand small,#salon .si-outfit,#salon .si-langs{display:flex;align-items:center}
+#salon .si-brand{justify-content:space-between;gap:10px}
+#salon .si-brand small{gap:7px;color:#85405c;font:700 15px/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:.015em;white-space:nowrap}
+#salon #switchPC small svg{width:26px;height:26px}
+#salon .si-langs{padding:3px;background:#f5f1f3;border-radius:10px;gap:2px}
+#salon .si-langs button{height:29px;min-width:60px;padding:0 9px;font-size:12px;border-radius:8px;font-weight:600;color:#725f69;transition:none}
+#salon .si-langs button:hover{color:#723150}
+#salon .si-langs button[aria-pressed=true]{background:white;color:#773651;box-shadow:0 1px 4px #521e381a,0 0 0 1px #eadbe2}
+#salon #switchPC h2{margin:13px 0 7px;font:600 clamp(24px,2.12vw,32px)/1.35 "Yu Mincho","BIZ UDPMincho",serif;letter-spacing:.035em;color:#402b37}
+html[lang=en] #salon #switchPC h2{font:600 clamp(23px,2vw,30px)/1.36 Georgia,serif;letter-spacing:-.022em}
+#salon .si-outfit{gap:8px;font-size:13.5px;color:#61525b;font-weight:600}
+#salon .si-outfit i{width:22px;height:16px;border-radius:5px;border:1px solid #4784a445;background:repeating-linear-gradient(0deg,#e4f6ff 0 2px,#fff 2px 5px,#9fdbf2 5px 7px,#538fb4 7px 8px)}
+#salon .si-actions{display:grid;grid-template-columns:1.18fr 1fr;gap:9px;margin-top:var(--space)}
+#salon .si-actions button,#salon #siManual footer button{border:1px solid #dbc4ce;border-radius:11px;background:white;color:#773c56;min-height:var(--button,40px);display:flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;font-weight:600}
+#salon #siTutorial{background:#f9edf2;border-color:#f0d7e2}
+#salon .si-actions button:hover,#salon #siTutorial:hover,#salon #siManual footer button:hover{background:#f4e1ea;border-color:#c993aa}
+#salon #siTutorial[aria-expanded=true]{background:#fff;color:#79435a}
+#salon #tieDesk{font-size:13px;line-height:1.5;padding:var(--space) 0 0;margin:var(--space) 0 0;background:none;border:none;border-radius:0;border-top:1px solid #eee4e8}
+#salon #tieDesk #tieTitle{color:#462f3c;font-size:16px;letter-spacing:.025em;gap:10px}
+#salon #tieDesk #tieTitle b{color:#80596b;font-size:12px;font-weight:500;letter-spacing:0}
+#salon #tieDesk .tkRow .tkRow{gap:5px;flex-wrap:nowrap}
+#salon #tieDesk .tkRow button{min-height:31px;padding:4px 10px;border-color:#e7dbe0;font-weight:600;color:#684559}
+#salon #tieDesk #tieTabs{display:grid;grid-template-columns:max-content 1fr 1fr;align-items:center;gap:9px 10px;margin:14px 0 0}
+#salon #tieDesk #tieTabs:before,#salon #tieDesk #tieTabs:after{grid-column:1;content:attr(data-top);grid-row:1;font-weight:600;font-size:12px;color:#765f6b;margin-right:4px}
+#salon #tieDesk #tieTabs:after{grid-row:2;content:attr(data-bottom)}
+#salon #tieDesk #tieTabs button{min-width:0;min-height:var(--button);padding:5px 6px;font-size:14px;border-radius:11px;font-weight:600;border-color:#ddc9d2}
+#salon #tieDesk #tieTabs button[data-tie=neck]{grid-area:1 / 2}
+#salon #tieDesk #tieTabs button[data-tie=tape]{grid-area:1 / 3}
+#salon #tieDesk #tieTabs button[data-tie=right]{grid-area:2 / 2}
+#salon #tieDesk #tieTabs button[data-tie=left]{grid-area:2 / 3}
+#salon #tieDesk #tieTabs button[data-done=true]:not([aria-pressed=true]){color:#346a63;border-color:#bad3cd;background:#f2f9f7}
+#salon #tieDesk #tieTabs button[aria-pressed=true]{background:#803e5e;border-color:#803e5e;color:#fff}
+#salon #tieDesk button:hover,#salon #tieDesk #tieTabs button:hover{border-color:#af6987;box-shadow:0 1px 5px #7024411a}
+#salon #tieDesk #tieCopy{display:block;min-height:3.15em;letter-spacing:0;margin:12px 0 0;font-size:13px;line-height:1.6;color:#65505e;text-wrap:pretty}
+#salon #tieDesk #tieBar{margin:5px 0 0;height:5px}
+#salon #siRestore{margin:calc(var(--space) * .72) 0 var(--space);text-align:center}
+#salon #siRestore #tieBack{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:53px;padding:9px 12px;background:#803b5c;color:#fff;border:1px solid #803b5c;border-radius:13px;font-size:17px;font-weight:700;letter-spacing:.04em;box-shadow:0 4px 10px #68244119}
+#salon #siRestore #tieBack svg{width:22px;height:22px}
+#salon #siRestore #tieBack:disabled{cursor:default;background:#f6eff2;color:#82546a;border-color:#dcc7d1;box-shadow:none;opacity:1}
+#salon #siRestore #tieBack:enabled:hover{background:#652740}
+#salon #siBackNote{margin-top:6px;color:#715965;font-size:12px}
+#salon #siPrefs{padding-top:calc(var(--space) * .65);border-top:1px solid #eee4e8}
+#salon #siPrefs label{display:flex;align-items:center;gap:9px;min-height:35px;cursor:pointer;color:#513e48;font-size:13px;font-weight:550}
+#salon #siPrefs input{margin:0;width:17px;height:17px;flex:none;accent-color:#823e5c}
+#salon #siPrefs small{margin-left:auto;font-size:11.5px;color:#74646c;font-weight:400}
+#salon #siModel{margin-top:calc(var(--space) * .75);font-size:11px;color:#796774}
+#salon #siLesson{margin-top:14px;padding:12px 13px;background:#f0f7f7;border-radius:11px;color:#25555a;scroll-margin:12px}
+#salon #siLesson>div{display:flex;align-items:center;gap:9px}
+#salon #siStep{display:block;background:#32696e;color:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;font-weight:600;line-height:1.5;padding:2px 8px;border-radius:6px;white-space:nowrap}
+#salon #siTask{font-size:14px}
+#salon #siLesson #siWatch:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;margin:10px auto 2px;padding:7px 18px;border-radius:18px;background:#fff;color:#20575b;border:1px solid #91babd;font-size:13px;font-weight:700;min-height:36px}
+#salon #siLesson #siWatch svg{width:18px;height:18px}
+#salon #siLesson #siWatch:hover{background:#dcefed}
+#salon #wardrobe #siWatch[data-coach=true]::after{width:102%;height:103%}
+#salon #studio #siFinished:not([hidden]){display:flex;align-items:center;gap:9px;position:absolute;left:clamp(10px,3%,26px);top:clamp(12px,3%,26px);z-index:9;pointer-events:none;max-width:calc(100% - 122px);padding:11px 17px;border-radius:24px;border:1px solid #b8d6d2;color:#205557;background:rgba(255,255,255,.97);box-shadow:0 5px 18px #45313b1a;font-weight:700;font-size:clamp(14px,1.3vw,17px);line-height:1.45}
+#salon #siFinished svg{background:#306d6b;color:#fff;border-radius:50%;padding:4px;width:22px;height:22px;flex:none}
+@media(max-width:680px){
+ #salon #studio #siFinished:not([hidden]){padding:7px 10px;gap:5px;font-size:12px;left:8px;top:10px;max-width:calc(100% - 100px)}
+ #salon #siFinished svg{width:17px;height:17px;padding:3px}
+}
+#salon #siLesson svg.si-mouse{width:33px;height:23px;margin:0 0 0 auto;flex:none}
+#salon #studio .canvas-tip{letter-spacing:0;bottom:7px;line-height:20px;white-space:nowrap;color:#65505e}
+#salon #studio.dark .canvas-tip{color:white;text-shadow:0 1px 2px #543345}
+#salon #studio .canvas-tip>span{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}
+#salon #studio .canvas-tip>span+span{margin-left:15px}
+#salon .canvas-tip .si-mouse{width:25px;height:18px;margin:0}
+#salon #siHow{font-size:13px;line-height:1.55;margin-top:6px;text-wrap:pretty}
+/* A single moving ring. The pointer hit area and text stay stationary. */
+@keyframes siCircle {0%,100%{transform:scale(.93,.93)}50%{transform:scale(1.045,1.11)}}
+#salon #tieMap .tieDot{width:34px;height:34px;translate:-50% -50%;border-width:3px;background-color:rgba(255,185,208,.45)}
+#salon #tieMap .tieDot::before{width:11px;height:11px;top:50%;left:50%;translate:-50% -50%}
+#salon #tieMap .tieDot.paired{background:transparent;border:none;box-shadow:none}
+#salon #tieMap .tieDot.paired::before{width:8px;height:8px}
+#salon #tieMap .firstTip::after{content:"";position:absolute;inset:0 auto 0 0;box-sizing:border-box;z-index:-1;width:calc(100% + var(--reach));border-radius:40px;background:rgba(255,203,219,.54);border:3px solid #fff;box-shadow:0 0 0 1.2px #a04369,0 2px 6px #57253b44;transform-origin:calc((100% - var(--reach)) / 2) 50%;transform:rotate(var(--turn))}
+@media (pointer:coarse){#salon #tieMap .tieDot{width:38px;height:38px}}
+@keyframes siDotCircle {0%,100%{transform:scale(.86)}50%{transform:scale(1.17)}}
+#salon #wardrobe button[data-coach=true]{position:relative;z-index:1;overflow:visible}
+#salon #tieMap #siPulse{position:absolute;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none}
+#salon #wardrobe button[data-coach=true]::after,#salon #tieMap #siPulse::after{
+ content:"";position:absolute;inset:0;margin:auto;pointer-events:none;
+ border:3px solid #ef1837;border-radius:50%;box-shadow:0 0 0 1.5px #fffffff5,inset 0 0 0 1.5px #fffffff5,0 1px 5px #6812184d;
+ animation:siCircle 1.35s ease-in-out infinite;transform-origin:center
+}
+#salon #wardrobe button[data-coach=true]::after{width:min(99%,123px);height:105%;inset:-9px -2px}
+#salon #wardrobe #tieLow[data-coach=true]::after{inset:-8px;width:calc(100% + 4px);height:calc(100% + 6px)}
+#salon #wardrobe #tieBack[data-coach=true]::after{width:min(94%,188px);height:94%}
+#salon #tieMap #siPulse::after{inset:-28px;width:56px;height:56px;border-width:3.5px;animation:siDotCircle 1.35s ease-in-out infinite}
+#salon:has(#siManual[open]) :is(#siPulse,#siArrow),#salon:has(#siManual[open]) #wardrobe button[data-coach=true]::after{display:none}
+@media(prefers-reduced-motion:reduce){
+ #salon #wardrobe button[data-coach=true]::after,#salon #tieMap #siPulse::after{animation:none}
+}
+#salon #tieMap #siArrow{position:absolute;left:0;top:0;width:120px;height:32px;transform-origin:0 16px;pointer-events:none;filter:drop-shadow(0 1px 2px #55173555)}
+#salon #tieMap #siArrow svg{stroke-dasharray:none;stroke-linecap:round;stroke-linejoin:round;fill:none;overflow:visible}
+/* The manual is modal. Its long middle section can scroll independently. */
+#salon #siManual{width:min(590px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 36px);border:1px solid #ecdee4;box-shadow:0 18px 80px #30172730;overflow:hidden;border-radius:20px;color:#43323e;background:#fff;padding:0;font-size:14px;line-height:1.6}
+#salon #siManual[open]{display:flex;flex-direction:column}
+#salon #siManual::backdrop{background:#2a162650}
+#salon #siManual :is(header,footer,h2,.si-note){display:flex;align-items:center;gap:12px}
+#salon #siManual :is(header,footer){padding:15px 23px;flex:none}
+#salon #siManual header{border-bottom:1px solid #eee4e8}
+#salon #siManual h2{font-size:20px;font-weight:650;color:#6c3150;gap:9px;margin-right:auto}
+#salon #siManual h2 svg{width:22px;height:22px}
+#salon #siClose{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#69495b}
+#salon #siClose:hover{background:#f7eff3}
+#salon #siManual .si-scroll{padding:20px 25px 22px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+#salon #siManual .si-scroll:focus-visible{outline:2px solid #c7839e;outline-offset:-2px}
+#salon #siManual h3{font-weight:700;font-size:16px;color:#422b39;margin:19px 0 9px}
+#salon #siManual h3:first-child{margin-top:0}
+#salon #siManual ol{margin:0;padding:0;list-style:none;counter-reset:siStep}
+#salon #siManual li{display:flex;align-items:flex-start;gap:10px;margin-top:9px;counter-increment:siStep}
+#salon #siManual li>svg{width:42px;height:28px;color:#794059}
+#salon #siManual .si-mouse{width:42px;height:29px;flex:none}
+#salon #siManual li:before{content:counter(siStep);height:22px;width:22px;flex:none;display:grid;place-items:center;border-radius:50%;background:#f7e9f0;color:#71354e;font-size:12px;font-weight:700}
+#salon #siManual .si-note{gap:10px;background:#faf3f6;color:#733957;border-radius:9px;font-weight:600;font-size:13px;margin-top:12px;padding:9px 11px}
+#salon #siManual dl{display:grid;grid-template-columns:max-content 1fr;margin:0}
+#salon #siManual :is(dt,dd){padding-block:5px;border-bottom:1px solid #f2ecef;margin:0}
+#salon #siManual dt{display:flex;align-items:center;gap:10px;font-weight:600;font-size:13px;padding-right:20px;color:#735466}
+#salon #siManual dd{display:flex;align-items:center}
+#salon #siManual p+p{margin-top:8px}
+#salon #siManual footer{justify-content:flex-end;border-top:1px solid #eee4e8}
+#salon #siManual footer button{padding:8px 18px}
+#salon #siManual #siTry{background:#803b5c;color:white;border-color:#803b5c}
+#salon #siManual #siTry:hover{background:#64253f}
+@media(max-height:735px),(max-width:935px){
+ #salon #wardrobe .summary{--space:14px;--button:37px;padding:14px 19px}
+ #salon #switchPC h2{margin:6px 0 4px}
+ #salon #tieDesk #tieTabs{margin-top:10px;gap:8px}
+ #salon #tieDesk #tieCopy{margin-top:8px;min-height:2.98em;line-height:1.5}
+ #salon #siLesson{padding:10px;margin-top:11px}
+ #salon #siRestore #tieBack{min-height:46px}
+ #salon #siPrefs label{min-height:32px}
+ #salon #siModel{margin-top:6px}
+}
+@media(max-width:840px){
+ #salon #studio .canvas-tip>span+span{margin-left:7px}
+ #salon #studio .canvas-tip{font-size:10px}
+}
+@media(max-width:780px) and (orientation:portrait),(max-width:655px),(max-height:530px){
+ #salon #wardrobe .summary{--space:10px;--button:35px;padding:10px 14px 16px}
+ #salon #switchPC .si-brand small{display:none}
+ #salon #switchPC{display:grid;align-items:center;gap:2px 4px;grid-template-columns:1fr auto}
+ #salon #switchPC .si-brand{grid-column:2;grid-row:1/3}
+ #salon #switchPC h2{font-size:18px;letter-spacing:0;margin:0;grid-column:1;grid-row:1}
+ html[lang=en] #salon #switchPC h2{font-size:16px;letter-spacing:-.02em}
+ #salon .si-outfit{font-size:11.5px;grid-column:1;grid-row:2}
+ #salon .si-outfit i{height:12px;width:17px}
+ #salon .si-actions{grid-row:3;grid-column:1/-1;margin-top:6px}
+ #salon .si-langs button{font-size:11.5px;min-width:49px;padding-inline:6px}
+ #salon #tieDesk #tieTitle{font-size:14px;gap:6px}
+ #salon #tieDesk #tieTabs{margin-top:8px;gap:7px}
+ #salon #tieDesk #tieTabs button{font-size:13px}
+ #salon #tieDesk #tieCopy{min-height:0;font-size:12.5px;margin-top:7px}
+ #salon #siRestore #tieBack{font-size:16px;min-height:42px;padding:6px}
+ #salon #siBackNote{margin-top:3px}
+ #salon #siLesson{padding:8px 10px}
+ #salon #siHow{font-size:12.5px;margin-top:4px}
+ #salon #siManual{max-height:calc(100dvh - 16px);font-size:13px}
+ #salon #siManual :is(header,footer){padding:9px 12px;gap:6px}
+ #salon #siManual h2{font-size:17px}
+ #salon #siManual .si-scroll{padding:12px 15px}
+ #salon #siManual :is(dt,li){gap:6px}
+ #salon #siManual dt{padding-right:10px;font-size:12px}
+ #salon #siManual li>svg,#salon #siManual .si-mouse{height:25px;width:36px}
+}
+@media(max-width:380px),(max-height:490px) and (min-width:656px) {
+ #salon #wardrobe .summary{padding-inline:10px}
+ #salon #siManual h2 svg,#salon #siPrefs small{display:none}
+ #salon .si-actions button{font-size:12px;gap:4px}
+ #salon #siTask{font-size:12.5px}
+ #salon .orient button{padding-inline:4px}
+}
+
+
+/* Only the panel collapses. The separate full-screen tool retains its role. */
+#salon.si-folded:not(.focus){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#salon.si-folded #wardrobe,#salon.focus #siPaneToggle,#salon:is(.si-folded,.focus) #siPaneShade{display:none}
+#salon #siPaneToggle{position:absolute;right:0;top:50%;translate:0 -50%;display:grid;place-items:center;z-index:14;width:31px;height:62px;padding:0;border:1px solid #e0d1d9;border-right:0;border-radius:16px 0 0 16px;background:#fffdfe;color:#823b5b;box-shadow:-3px 2px 12px #3c1b3412;touch-action:manipulation;cursor:pointer}
+#salon #siPaneToggle svg{width:19px;height:19px;transition:rotate .18s ease}
+#salon #siPaneToggle[aria-expanded=false] svg{rotate:180deg}
+#salon #siPaneToggle:hover,#salon #siCreditsButton:hover{background:#faeef3;color:#6c2340}
+#salon #siPaneToggle:focus-visible{outline:3px solid #853451;outline-offset:-4px}
+#salon #siPaneToggle:before{content:"";position:absolute;inset:-4px 0 -4px -9px}
+#salon #siPaneToggle[aria-expanded=false]{background:#803e5e;color:white;border-color:#783251}
+#salon #siPaneToggle[aria-expanded=false]:focus-visible{outline-color:white}
+#salon #siPaneToggle[aria-expanded=false]:hover{background:#692b49}
+#salon #siPaneShade,#salon #siVeil{position:absolute;inset:0;pointer-events:none;background:rgba(25,20,33,.58);z-index:6}
+#salon #siPaneShade{grid-column:2;grid-row:1;background:rgba(25,20,33,.48)}
+#salon.si-coaching #wardrobe :is(#siLesson,button[data-coach=true]){position:relative;z-index:8;box-shadow:0 0 0 4px #fff3,0 4px 20px #1c092c2b}
+#salon.si-coaching #wardrobe #siLesson{box-shadow:0 3px 20px #1c092c1c}
+#salon.si-coaching #wardrobe #siTutorial{position:relative;z-index:7;background:#fff7fa;border-color:#f2dbe5}
+#salon.si-coaching #wardrobe #siLesson #siWatch{box-shadow:none}
+#salon.si-coaching #studio .canvas-tip{display:none}
+/* The final prompt is part of the preview. Keep it above the fabric. */
+#salon #siCue.si-reset-hint:not([hidden]){
+ top:clamp(14px,37.5%,calc(100% - 92px));transform:translate(-50%,-50%);
+ width:max-content;max-width:calc(100% - 38px);padding:12px 19px 12px 13px;
+ border-radius:20px;text-align:center;line-height:1.55;letter-spacing:.01em;
+ font-size:clamp(14px,1.25vw,18px);color:#56384a
+}
+#salon #siCue.si-reset-hint strong{white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+#salon #siCue.si-reset-hint span{white-space:nowrap}
+#salon #siCue.si-reset-hint::after{content:"";position:absolute;bottom:-8px;left:50%;width:17px;height:17px;background:#fff;transform:translateX(-50%) rotate(45deg);border-bottom-right-radius:4px}
+#salon #siResetArrow{position:absolute;right:9px;top:62%;width:clamp(54px,6.1vw,88px);transform:translateY(-50%);z-index:11;pointer-events:none;filter:drop-shadow(0 3px 5px #43223847)}
+#salon #siResetArrow svg{display:block;width:100%;height:auto;aspect-ratio:84/44;overflow:visible;stroke-linecap:round;stroke-linejoin:round;animation:siNudge 1s ease-in-out infinite alternate}
+#salon #siResetArrow.si-down{top:auto;bottom:24px;right:auto!important;width:45px;transform:translateX(-50%) rotate(90deg)}
+#salon.si-at-floor:has(#siResetArrow.si-down) #studio .orient{bottom:54px}
+#salon.si-at-floor:has(#siResetArrow.si-near-toggle:not(.si-down)) #siPaneToggle{top:calc(50% + min(36%,112px))}
+@media(max-height:720px),(max-width:365px){
+ #salon.si-at-floor:has(#siResetArrow.si-down) #studio :is(.orient,.lens){visibility:hidden}
+}
+#salon:has(:is(#siManual,#siCredits)[open]) #siResetArrow{display:none}
+@keyframes siNudge{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){#salon #siResetArrow svg{animation:none}}
+@media(max-width:900px),(max-height:540px){
+ #salon #siCue.si-reset-hint:not([hidden]){font-size:13px;line-height:1.48;top:33%;max-width:calc(100% - 24px);gap:7px;border-radius:15px;padding:8px 10px}
+ #salon #siCue.si-reset-hint span{font-size:11px;padding:4px 7px}
+ #salon #siResetArrow{width:49px}
+}
+@media(max-width:380px),(max-height:540px){
+ #salon #siCue.si-reset-hint:not([hidden]){top:31%;font-size:12px;padding:6px 8px;gap:6px}
+ #salon #siCue.si-reset-hint::after{width:13px;height:13px;bottom:-6px}
+ #salon #siResetArrow.si-down{width:34px;bottom:17px}
+}
+#salon #siCue:not([hidden]){display:flex;position:absolute;top:clamp(14px,3.4vh,32px);left:50%;transform:translateX(-50%);align-items:center;gap:10px;padding:7px 17px 7px 8px;border-radius:30px;background:rgba(255,255,255,.98);color:#2d4147;box-shadow:0 4px 18px #1d15262b;font-size:clamp(14px,1.38vw,18px);white-space:nowrap;letter-spacing:.025em;pointer-events:none;z-index:10}
+#salon #siCue span{border-radius:21px;background:#306468;color:white;padding:4px 11px;font-size:.84em;font-weight:600;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+#salon #siCue strong{font-weight:650}
+#salon:has(:is(#siManual,#siCredits)[open]) :is(#siPulse,#siArrow,#siVeil,#siPaneShade,#siCue),#salon:has(#siCredits[open]) #wardrobe button[data-coach=true]::after{display:none!important}
+#salon #wardrobe .summary{min-height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+#salon #wardrobe .summary>*{flex-shrink:0}
+#salon #siCreditsButton{display:flex;align-items:center;justify-content:center;align-self:center;gap:7px;color:#78415e;font-size:13px;font-weight:600;margin:16px 0 0;padding:8px 18px;min-height:38px;border:1px solid #eadbe3;border-radius:21px;background:#fff}
+#salon #siModel{margin-bottom:auto}
+#salon #siCreditsButton svg{width:17px;height:17px}
+#salon #siCredits{width:min(532px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 36px);border:1px solid #ecdee4;border-radius:20px;margin:auto;background:white;box-shadow:0 18px 80px #30172730;overflow:hidden;color:#43323e;padding:0;font-size:14px;line-height:1.6}
+#salon #siCredits[open]{display:flex;flex-direction:column}
+#salon #siCredits::backdrop{background:#24182773}
+#salon #siCredits :is(header,.si-author,article>div:first-child,.si-model-credit){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#salon #siCredits header{padding:14px 22px;border-bottom:1px solid #eee4e8}
+#salon #siCredits h2{font-weight:650;font-size:19px;color:#6c3150;margin:0}
+#salon #siCredits #siCreditClose{width:36px;height:36px;display:grid;place-items:center;background:#f9f2f5;border:1px solid #eedce5;color:#703452;border-radius:50%}
+#salon #siCreditClose svg{width:20px;height:20px}
+#salon #siCredits .si-scroll{min-height:0;overflow:auto;padding:18px 23px 22px;scrollbar-width:thin;overscroll-behavior:contain}
+#salon #siCredits .si-scroll .si-author{justify-content:flex-start;align-items:baseline;margin-bottom:6px}
+#salon #siCredits .si-author small{font-size:13px;color:#715c68}
+#salon #siCredits .si-author strong{font:600 23px/1.4 Georgia,serif;color:#69304c}
+#salon #siCredits h3{margin:20px 0 2px;font-size:15px;color:#69304c;border-bottom:1px solid #eadde4;padding-bottom:7px}
+#salon #siCredits article{padding:10px 0}
+#salon #siCredits article+article{border-top:1px solid #f2eaee}
+#salon #siCredits article small{background:#ecf5f3;color:#206467;font-weight:700;font-size:11px;padding:1px 8px;border-radius:5px}
+#salon #siCredits p,#salon #siCredits .si-copyright{margin:3px 0 0;font-size:13px;color:#66545f;overflow-wrap:anywhere}
+#salon #siCredits a{color:#205f65;text-decoration:underline;text-underline-offset:3px;font-weight:650}
+#salon #siCredits summary{width:fit-content;font-size:12px;color:#84415b;cursor:pointer;margin-top:6px;font-weight:650}
+#salon #siCredits pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.56 Consolas,monospace;padding:12px;color:#51424a;background:#f8f5f7;border-radius:8px}
+#salon #siCredits .si-model-credit{padding-top:10px;flex-wrap:wrap}
+@media(max-width:780px) and (orientation:portrait),(max-width:655px){
+ #salon #siPaneShade{grid-column:1;grid-row:2}
+ #salon #siPaneToggle{top:auto;bottom:0;right:10px;translate:none;width:50px;height:30px;border:1px solid #e0d1d9;border-bottom:0;border-radius:15px 15px 0 0}
+ #salon #siPaneToggle:before{inset:-7px -3px 0}
+ #salon #siPaneToggle svg{rotate:90deg}
+ #salon #siPaneToggle[aria-expanded=false] svg{rotate:-90deg}
+ #salon #studio .orient.toolset{left:min(50%,calc(100% - 178px));bottom:9px}
+ #salon #siCredits :is(.si-scroll,header){padding:12px 16px}
+}
+@media(max-width:900px),(max-height:540px){
+ #salon #siCue:not([hidden]){top:9px;gap:6px;font-size:12px;padding:4px 10px 4px 4px;max-width:calc(100% - 94px);line-height:1.4;letter-spacing:0;white-space:normal}
+ #salon #siCue span{white-space:nowrap;padding:4px 8px}
+ #salon #siPaneToggle{height:45px;width:27px}
+}
+@media(max-width:780px) and (orientation:portrait),(max-width:655px){
+ #salon #siPaneToggle{height:28px;width:48px}
+}
+@media(prefers-reduced-motion:reduce){#salon #siPaneToggle svg{transition:none}}
+
+#salon #siLesson svg.si-touch{width:34px;height:26px;margin:0 0 0 auto;flex:none}
+#salon #siManual svg.si-touch{width:41px;height:32px;flex:none}
+#salon .canvas-tip svg.si-touch{width:25px;height:20px;margin:0}
+#salon #tieMap #siPulse .si-touch{position:absolute;width:43px;height:35px;top:-5px;left:7px;transform:rotate(-27deg);filter:drop-shadow(0 1px 2px #39223238);z-index:4;pointer-events:none}
+#salon.si-touch-mode #siLesson #siWatch{min-height:42px}
+#salon.si-touch-mode #siCue strong{overflow-wrap:anywhere}
+#salon.si-touch-mode #siPaneToggle{touch-action:manipulation}
+#salon.si-touch-mode #siCreditsButton{min-height:44px}
+#salon.si-touch-mode #siManual :is(dt,li){gap:8px}
+@media(max-width:655px),(max-width:780px) and (orientation:portrait){
+ #salon.si-touch-mode #siManual dl{grid-template-columns:minmax(0,1fr)}
+ #salon.si-touch-mode #siManual dt{padding:9px 0 0;border-bottom:0}
+ #salon.si-touch-mode #siManual dd{padding:3px 0 10px 49px}
+ #salon.si-touch-mode #siManual .si-scroll{padding:12px 17px 18px}
+ #salon.si-touch-mode #siLesson #siWatch{min-height:40px;margin-top:7px}
+ #salon.si-touch-mode #siLesson{margin-top:9px}
+ #salon.si-touch-mode #siHow{line-height:1.55}
+}
+@media(max-width:360px){#salon #studio .orient.toolset{left:calc(50% - 25px);gap:0}#salon #siPaneToggle{right:5px;width:43px}}

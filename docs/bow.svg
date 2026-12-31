@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <title>Fabric Simulator</title>
+ <rect x="1" y="1" width="62" height="62" rx="18" fill="#803756"/>
+ <g fill="none" stroke="#fff7f7" stroke-width="4.5" stroke-linecap="round">
+  <path d="M29 30C18 15 10 13 10 26S17 39 29 32M35 30C46 15 54 13 54 26S47 39 35 32M30 33Q28 46 19 49M34 33Q38 46 45 49"/>
+  <rect x="28" y="26" width="8" height="9" rx="3" fill="#e0bda4" stroke="#e0bda4"/>
+ </g>
+</svg>
