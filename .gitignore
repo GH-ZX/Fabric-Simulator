@@ -20,3 +20,4 @@ node_modules/
 *.webp
 *.psd
 *.tmp
+__pycache__/

@@ -1,3 +1,27 @@
+# Body Curves
+
+Learn how the curves of the body are built and how they change when it moves. Open **`index.html`** in a current browser. There is nothing to install.
+
+- **Five views:** skin, curves, muscles, skeleton, and a split of skin and anatomy.
+- **Curves view:** orange shows rounded areas and blue shows hollow ones, live during movement. A slice tool draws the outline at any height with its size in centimetres.
+- **Movements:** stand, S-curve stance, walk, spine roll, twist, side reach, side bend, squat and jumping jack, with pause and speed.
+- **Bodies:** female and male adults, four builds and nine skin tones.
+- **Touch:** press the skin to see it give, and tap a spot to read what shapes it. Drag to turn and pinch to zoom.
+
+The muscles and skeleton show general anatomy. They do not change with the chosen build.
+
+からだの曲線が何で形づくられ、動くとどう変わるかを学べる 3D ページです。`index.html` をブラウザで開くと、肌・曲線・筋肉・骨格・左右比較の5つの表示を切り替えられます。筋肉と骨格は一般的な解剖図で、体型を変えても変わりません。
+
+| Path | Purpose |
+| --- | --- |
+| [index.html](index.html) | Body Curves page and credits |
+| [src/body](src/body) | The app: `app.js` (controls), `figure.js` (materials), `moves.js` (movement), `curves.js` (curve view), `rig.js` (joints), `text.js` (English and Japanese) |
+| [assets/people](assets/people) | Packed skin, rig and anatomy |
+| [tools/body](tools/body/README.md) | How the body data is made |
+| [fabric.html](fabric.html) | The original fabric simulator, described below |
+
+---
+
 [![Fabric Simulator · 紐と布の試着室](docs/fitting.svg)](https://gmmsys.github.io/Fabric-Simulator/)
 
 # 紐と布の試着室
@@ -33,14 +57,14 @@
 
 ## 手元で動かす
 
-ZIP を展開し、中にある `index.html` をブラウザで開きます。Git でクローンした場合も同じです。
+ZIP を展開し、中にある `fabric.html` をブラウザで開きます。Git でクローンした場合も同じです。
 
 ```sh
 git clone https://github.com/gmmsys/Fabric-Simulator.git
 cd Fabric-Simulator
 ```
 
-`index.html` と同じ階層にあるフォルダも、そのまま一緒に置いてください。ビルドやパッケージのインストール、外部 API キーは不要で、静的サイトとしてそのまま公開することもできます。
+`fabric.html` と同じ階層にあるフォルダも、そのまま一緒に置いてください。ビルドやパッケージのインストール、外部 API キーは不要で、静的サイトとしてそのまま公開することもできます。
 
 WebGL 2 と `DecompressionStream` に対応した最近のブラウザで開いてください。スマートフォンでローカルのファイルを開けない場合は、[Web版](https://gmmsys.github.io/Fabric-Simulator/)から遊べます。
 
@@ -53,7 +77,7 @@ Pull a ribbon and watch how the fabric shifts while one end is still tied. Relea
 - Start **Tutorial** to retie all four knots. Drag a lit dot along the arrow until the knot comes undone at 100%. The spotlight moves from the neck to the back and then to the right and left hips. When the light falls on the fabric, follow the arrow to **Reset outfit** to return to the full front view. **Feet** gives you an optional close-up.
 - Let go early to retry the same knot. Choose **Watch the pull** for an example, or grab the moving tip at any time. Select **End tutorial** to leave the guide.
 - On a phone, use one finger to rotate, pinch to zoom and move two fingers together to pan. With a mouse, left-drag to rotate, scroll to zoom and right-drag to pan.
-- To run offline, extract the ZIP or clone this repository, keep the folders together and open **`index.html`** in a current browser with WebGL 2 and `DecompressionStream`. No build step or server is required.
+- To run offline, extract the ZIP or clone this repository, keep the folders together and open **`fabric.html`** in a current browser with WebGL 2 and `DecompressionStream`. No build step or server is required.
 
 ## Web demo and source version
 
@@ -65,7 +89,7 @@ The `main` branch and its ZIP simulate the entire fall in real time. You can cha
 
 | Path | Purpose |
 | --- | --- |
-| [index.html](index.html) | Browser entry point and license notices |
+| [fabric.html](fabric.html) | Browser entry point and license notices |
 | [src/viewer.js](src/viewer.js) · [src/start.js](src/start.js) | Camera controls, local loading and render loop |
 | [src/model.js](src/model.js) · [src/motion.js](src/motion.js) | Contact, breathing, idle pose and secondary motion |
 | [src/knots.js](src/knots.js) · [src/cloth.js](src/cloth.js) | Anchor points, grip, release, collisions and settling |
