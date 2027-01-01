@@ -1,10 +1,12 @@
-[![Fabric Simulator · 紐と布の試着室](docs/fitting.svg)](https://gmmsys.github.io/Fabric-Simulator/)
+[![Fabric Simulator · 紐と布の試着室](docs/fitting.svg)](https://gh-zx.github.io/Fabric-Simulator/)
 
 # 紐と布の試着室
 
-**[ブラウザで遊ぶ](https://gmmsys.github.io/Fabric-Simulator/)**　·　[ZIP をダウンロード](https://github.com/gmmsys/Fabric-Simulator/archive/refs/heads/main.zip)　·　[English](#english)
+**[ブラウザで遊ぶ](https://gh-zx.github.io/Fabric-Simulator/)**　·　[ZIP をダウンロード](https://github.com/GH-ZX/Fabric-Simulator/archive/refs/heads/main.zip)　·　[English](#english)
 
 ピンクの丸を引くと、結び目がほどけます。片方をほどいたときの布の傾きや、最後の紐を外したときの落ち方を、好きな角度から確かめられる 3D シミュレーターです。PC・スマートフォンどちらでも、ログイン不要・無料で遊べます。
+
+> このリポジトリは **AiDeNier** の [Fabric Simulator](https://github.com/gmmsys/Fabric-Simulator) のフォークです。原作者の公開版は[こちら](https://gmmsys.github.io/Fabric-Simulator/)で遊べます。
 
 ![結び目を選び、丸を引いて、元に戻すまでの操作図](docs/gestures.svg)
 
@@ -25,7 +27,7 @@
 
 ## Web版とソース版の違い
 
-[Web版](https://gmmsys.github.io/Fabric-Simulator/)では、最後の結び目がほどけてから布が床で止まるまでの動きを事前に計算し、記録しています（ベイク）。落下をベイクしておくと、再生時に布や紐の衝突を繰り返し計算する負荷が減るため、スマートフォンでも滑らかに動きやすくなります。
+[Web版](https://gh-zx.github.io/Fabric-Simulator/)では、最後の結び目がほどけてから布が床で止まるまでの動きを事前に計算し、記録しています（ベイク）。落下をベイクしておくと、再生時に布や紐の衝突を繰り返し計算する負荷が減るため、スマートフォンでも滑らかに動きやすくなります。
 
 紐を引く操作や、片方だけほどいた状態の布の動きはリアルタイムです。落下時は、ほどく順番と最後につまんだ紐先に合わせた記録を再生します。記録の読み込みがまだ終わっていないときは、そのままリアルタイムで計算します。
 
@@ -36,19 +38,21 @@
 ZIP を展開し、中にある `index.html` をブラウザで開きます。Git でクローンした場合も同じです。
 
 ```sh
-git clone https://github.com/gmmsys/Fabric-Simulator.git
+git clone https://github.com/GH-ZX/Fabric-Simulator.git
 cd Fabric-Simulator
 ```
 
 `index.html` と同じ階層にあるフォルダも、そのまま一緒に置いてください。ビルドやパッケージのインストール、外部 API キーは不要で、静的サイトとしてそのまま公開することもできます。
 
-WebGL 2 と `DecompressionStream` に対応した最近のブラウザで開いてください。スマートフォンでローカルのファイルを開けない場合は、[Web版](https://gmmsys.github.io/Fabric-Simulator/)から遊べます。
+WebGL 2 と `DecompressionStream` に対応した最近のブラウザで開いてください。スマートフォンでローカルのファイルを開けない場合は、[Web版](https://gh-zx.github.io/Fabric-Simulator/)から遊べます。
 
 ## English
 
-**[Play in your browser](https://gmmsys.github.io/Fabric-Simulator/)** · [Download ZIP](https://github.com/gmmsys/Fabric-Simulator/archive/refs/heads/main.zip)
+**[Play in your browser](https://gh-zx.github.io/Fabric-Simulator/)** · [Download ZIP](https://github.com/GH-ZX/Fabric-Simulator/archive/refs/heads/main.zip)
 
 Pull a ribbon and watch how the fabric shifts while one end is still tied. Release both ties to see the cloth fall. The simulator is free to play on desktop and mobile. No sign-in is required.
+
+> This repository is a fork of [Fabric Simulator](https://github.com/gmmsys/Fabric-Simulator) by **AiDeNier**. You can also play the [original version](https://gmmsys.github.io/Fabric-Simulator/).
 
 - Start **Tutorial** to retie all four knots. Drag a lit dot along the arrow until the knot comes undone at 100%. The spotlight moves from the neck to the back and then to the right and left hips. When the light falls on the fabric, follow the arrow to **Reset outfit** to return to the full front view. **Feet** gives you an optional close-up.
 - Let go early to retry the same knot. Choose **Watch the pull** for an example, or grab the moving tip at any time. Select **End tutorial** to leave the guide.
@@ -57,7 +61,7 @@ Pull a ribbon and watch how the fabric shifts while one end is still tied. Relea
 
 ## Web demo and source version
 
-The [web demo](https://gmmsys.github.io/Fabric-Simulator/) uses **baked drops**. Precomputing the fall from the last knot opening to the fabric coming to rest reduces collision work during playback, which can help on phones. Pulling a ribbon and releasing one fastening still run live. Release order and the last tip you pull select the recording. If it is unavailable, the live solver handles that drop.
+The [web demo](https://gh-zx.github.io/Fabric-Simulator/) uses **baked drops**. Precomputing the fall from the last knot opening to the fabric coming to rest reduces collision work during playback, which can help on phones. Pulling a ribbon and releasing one fastening still run live. Release order and the last tip you pull select the recording. If it is unavailable, the live solver handles that drop.
 
 The `main` branch and its ZIP simulate the entire fall in real time. You can change the body, garment or physics without regenerating recordings. Only the deployment branch (`gh-pages`) includes them.
 
