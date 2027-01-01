@@ -258,10 +258,12 @@ html[lang=en] #salon #switchPC h2{font:600 clamp(23px,2vw,30px)/1.36 Georgia,ser
 @media(max-width:780px) and (orientation:portrait),(max-width:655px){
  #salon #siPaneShade{grid-column:1;grid-row:2}
  #salon #siPaneToggle{top:auto;bottom:0;right:10px;translate:none;width:50px;height:30px;border:1px solid #e0d1d9;border-bottom:0;border-radius:15px 15px 0 0}
- #salon #siPaneToggle:before{inset:-7px -3px 0}
+ #salon #siPaneToggle:before{inset:-4px -3px}
+ #salon.si-folded #siPaneToggle{bottom:calc(8px + var(--si-edge));border-radius:14px}
  #salon #siPaneToggle svg{rotate:90deg}
  #salon #siPaneToggle[aria-expanded=false] svg{rotate:-90deg}
- #salon #studio .orient.toolset{left:min(50%,calc(100% - 178px));bottom:9px}
+ #salon #studio .orient.toolset{left:min(50%,calc(100% - 182px));bottom:9px}
+ #salon:not(.si-coaching) #studio .lens{top:clamp(57px,calc(100% - 134px - var(--si-edge)),54%)}
  #salon #siCredits :is(.si-scroll,header){padding:12px 16px}
 }
 @media(max-width:900px),(max-height:540px){
@@ -270,7 +272,7 @@ html[lang=en] #salon #switchPC h2{font:600 clamp(23px,2vw,30px)/1.36 Georgia,ser
  #salon #siPaneToggle{height:45px;width:27px}
 }
 @media(max-width:780px) and (orientation:portrait),(max-width:655px){
- #salon #siPaneToggle{height:28px;width:48px}
+ #salon #siPaneToggle{height:36px;width:46px}
 }
 @media(prefers-reduced-motion:reduce){#salon #siPaneToggle svg{transition:none}}
 
@@ -292,4 +294,21 @@ html[lang=en] #salon #switchPC h2{font:600 clamp(23px,2vw,30px)/1.36 Georgia,ser
  #salon.si-touch-mode #siLesson{margin-top:9px}
  #salon.si-touch-mode #siHow{line-height:1.55}
 }
-@media(max-width:360px){#salon #studio .orient.toolset{left:calc(50% - 25px);gap:0}#salon #siPaneToggle{right:5px;width:43px}}
+@media(max-width:360px){#salon #studio .orient.toolset{gap:0}#salon #siPaneToggle{right:5px}}
+
+/* Reserve a row above the camera controls for the gesture legend, sized to
+   the preview even when the settings panel takes up part of the screen. */
+@media(max-width:780px) and (orientation:portrait),(max-width:655px),(max-height:490px){
+ #salon #studio{--si-edge:0px;container-type:inline-size}
+ #salon.si-folded #studio{--si-edge:env(safe-area-inset-bottom,0px)}
+ #salon:not(.focus):not(.si-coaching) #studio .canvas-tip{
+  bottom:calc(53px + var(--si-edge));display:flex;align-items:center;justify-content:center;
+  font-size:clamp(10px,2.95cqw,12px);gap:clamp(5px,2.4cqw,16px);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%
+ }
+ #salon #studio .canvas-tip>span+span{margin-left:0}
+ #salon #studio .canvas-tip>span{gap:2px}
+ #salon #studio .canvas-tip svg{width:clamp(19px,6.3cqw,25px)}
+ #salon.feet:not(.focus):not(.si-coaching) #fitScene{bottom:calc(77px + var(--si-edge))}
+ #salon:not(.si-coaching) #studio .orient.toolset{bottom:calc(6px + var(--si-edge))}
+}
