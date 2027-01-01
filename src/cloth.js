@@ -314,6 +314,7 @@ function tieWorkshop(V,table,cage,model){
    reservoir+=Math.min(.10,dt);
    let steps=Math.min(12,Math.floor((reservoir+1e-8)/sub));reservoir-=steps*sub;
    const mat=edge.fall;
+   const hanging=hasBead&&!mat;
    const delta=drift.subVectors(root,root0);
    // Only a discontinuous pose change needs rigid transport. During the
    // fall, advance the attachment at each substep and keep free-end inertia.
@@ -337,7 +338,7 @@ function tieWorkshop(V,table,cage,model){
     const pivot=path[0];
     const guideGain=mat?.18+.56*step(.007,.068,pivot.y-ground):1;
     for(let i=1;i<=count;i++){
-     const a=path[i],b=old[i],k=(i===count?.978:.963);
+     const a=path[i],b=old[i];
      if(mat){
       // An end bead has the same gravitational acceleration, but less
       // aerodynamic response and more inertia than the tape beside it.
@@ -355,7 +356,8 @@ function tieWorkshop(V,table,cage,model){
       }
       b.copy(a);a.add(drift)
      }else{
-      drift.subVectors(a,b).multiplyScalar(k);
+      const damping=hanging?(i===count?.954:.94):(i===count?.978:.963);
+      drift.subVectors(a,b).multiplyScalar(damping);
       if(drift.lengthSq()>.000065)drift.setLength(.008);
       b.copy(a);
       a.add(drift).addScaledVector(acc,sub*sub);
@@ -424,7 +426,9 @@ function tieWorkshop(V,table,cage,model){
       const a=path[i-1],b=path[i],e=travel.subVectors(b,a);
       const len=e.length();if(len<1e-8)continue;
       e.multiplyScalar(ds/len-1);
-      b.add(e);old[i].addScaledVector(e,.17);
+      // Moving both positions together keeps the length correction from
+      // becoming a new impulse at the end of a hanging tie.
+      b.add(e);old[i].addScaledVector(e,hanging?1:.17);
       if(pass===0)seat(i,hasBead&&i>=count-3?.0049:Math.max(.00345,spacing+.001),strength*.88*soft(i/3),mat);
       else if(mat){
        const rad=hasBead&&i>=count-3?.0049:Math.max(.00345,spacing+.001);
@@ -439,6 +443,15 @@ function tieWorkshop(V,table,cage,model){
         if(old[i].y>=b.y-.0002)old[i].y=b.y
        }
       }
+     }
+    }
+    if(hanging){
+     // As the tie goes taut, remove only outward speed. Keep the swing.
+     for(let i=1;i<=count;i++){
+      const arm=travel.subVectors(path[i],pivot),len=arm.length(),span=ds*i;
+      if(len<=span*.975)continue;
+      const outward=drift.subVectors(path[i],old[i]).dot(arm);
+      if(outward>0)old[i].addScaledVector(arm,step(.975,.999,len/span)*outward/(len*len))
      }
     }
     if(mat&&hasBead)brakeCap(.0049)
